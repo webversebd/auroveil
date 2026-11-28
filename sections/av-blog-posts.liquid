@@ -1,0 +1,396 @@
+{%- doc -%}
+  Latest articles from a blog as cards, in the Auroveil style.
+  Desktop shows a grid; mobile scrolls sideways with snap.
+{%- enddoc -%}
+
+{%- liquid
+  assign s = section.settings
+  assign blog = s.blog
+  if blog == blank
+    assign blog = blogs.news
+  endif
+  assign view_all_url = blog.url | default: '/blogs/news'
+-%}
+
+{%- if blog.articles_count > 0 or request.design_mode -%}
+  <section
+    class="av-bp"
+    style="
+      --av-bg: {{ s.background_color | default: '#ffffff' }};
+      --av-fg: {{ s.text_color | default: '#2f3524' }};
+      --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+      --av-soft: {{ s.placeholder_color | default: '#f6efe2' }};
+      --av-cols: {{ s.columns_desktop }};
+      --av-pt: {{ s.padding_top }}px;
+      --av-pb: {{ s.padding_bottom }}px;
+    "
+  >
+    <div class="av-bp__inner">
+      <header class="av-bp__header">
+        <div>
+          {%- if s.eyebrow != blank -%}
+            <p class="av-bp__eyebrow">{{ s.eyebrow | escape }}</p>
+          {%- endif -%}
+          <h2 class="av-bp__heading">{{ s.heading | default: blog.title | escape }}</h2>
+          {%- if s.subheading != blank -%}
+            <p class="av-bp__sub">{{ s.subheading | escape }}</p>
+          {%- endif -%}
+        </div>
+        {%- if s.view_all_label != blank -%}
+          <a class="av-bp__viewall" href="{{ view_all_url }}">
+            <span>{{ s.view_all_label | escape }}</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
+          </a>
+        {%- endif -%}
+      </header>
+
+      <ul class="av-bp__list" role="list">
+        {%- for article in blog.articles limit: s.post_limit -%}
+          <li class="av-bp__item">
+            <article class="av-bp__card">
+              <a class="av-bp__media" href="{{ article.url }}" tabindex="-1" aria-hidden="true">
+                {%- if article.image -%}
+                  {{
+                    article.image
+                    | image_url: width: 900
+                    | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 33vw, 80vw', widths: '400, 600, 900', alt: article.title
+                  }}
+                {%- else -%}
+                  <span class="av-bp__placeholder">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                    <span class="av-bp__placeholder-text">{{ article.tags.first | default: s.eyebrow | escape }}</span>
+                  </span>
+                {%- endif -%}
+              </a>
+
+              <div class="av-bp__body">
+                <p class="av-bp__meta">
+                  {%- if article.tags.size > 0 -%}
+                    <span class="av-bp__tag">{{ article.tags.first | escape }}</span>
+                  {%- endif -%}
+                  <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">{{ article.published_at | date: '%d %b %Y' }}</time>
+                </p>
+                <h3 class="av-bp__title">
+                  <a href="{{ article.url }}">{{ article.title | escape }}</a>
+                </h3>
+                {%- if s.show_excerpt -%}
+                  <p class="av-bp__excerpt">
+                    {{- article.excerpt_or_content | strip_html | truncatewords: 22 -}}
+                  </p>
+                {%- endif -%}
+                <a class="av-bp__more" href="{{ article.url }}">
+                  <span>{{ s.read_more_label | escape }}</span>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </article>
+          </li>
+        {%- else -%}
+          <li class="av-bp__empty">Publish an article in this blog to show it here.</li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-bp {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  .av-bp__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-bp__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: 28px;
+  }
+
+  .av-bp__eyebrow {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-bp__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--av-fs-section, 2.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-bp__sub {
+    margin: 12px 0 0;
+    max-width: 36rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--av-fg) 68%, transparent);
+  }
+
+  .av-bp__viewall {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 1px solid var(--av-fg);
+    border-radius: 999px;
+    color: var(--av-fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .av-bp__list {
+    display: grid;
+    grid-template-columns: repeat(var(--av-cols), minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-bp__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 10%, transparent);
+    border-radius: 20px;
+    background: var(--av-bg);
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  .av-bp__media {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--av-soft);
+  }
+
+  .av-bp__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .av-bp__placeholder {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    color: var(--av-accent);
+    background:
+      radial-gradient(circle at 20% 20%, rgb(255 255 255 / 0.7), transparent 55%),
+      var(--av-soft);
+  }
+
+  .av-bp__placeholder-text {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .av-bp__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 22px 22px;
+  }
+
+  .av-bp__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-bp__tag {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--av-accent) 10%, transparent);
+    color: var(--av-accent);
+    font-weight: 600;
+  }
+
+  .av-bp__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--av-fs-title, 1.25rem);
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+
+  .av-bp__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-bp__excerpt {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .av-bp__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--av-accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .av-bp__more svg {
+    transition: transform 0.2s ease;
+  }
+
+  .av-bp__empty {
+    grid-column: 1 / -1;
+    padding: 32px;
+    border: 1px dashed color-mix(in srgb, var(--av-fg) 25%, transparent);
+    border-radius: 20px;
+    text-align: center;
+    color: color-mix(in srgb, var(--av-fg) 65%, transparent);
+  }
+
+  .av-bp a:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-bp__viewall:hover {
+      background: var(--av-fg);
+      color: var(--av-bg);
+    }
+
+    .av-bp__card:hover {
+      box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35);
+      transform: translateY(-3px);
+    }
+
+    .av-bp__card:hover .av-bp__media img {
+      transform: scale(1.04);
+    }
+
+    .av-bp__card:hover .av-bp__more svg {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (max-width: 989px) {
+    .av-bp__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-bp {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+
+    .av-bp__header {
+      margin-bottom: 20px;
+    }
+
+    .av-bp__list {
+      display: flex;
+      gap: 14px;
+      margin-inline: calc(var(--page-margin, 20px) * -1);
+      padding-inline: var(--page-margin, 20px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--page-margin, 20px);
+      scrollbar-width: none;
+    }
+
+    .av-bp__list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .av-bp__item {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+    }
+
+    .av-bp__item:only-child {
+      flex-basis: 100%;
+    }
+
+    .av-bp__body {
+      padding: 16px 18px 18px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-bp__card,
+    .av-bp__media img,
+    .av-bp__more svg {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Blog posts",
+  "class": "av-bp-section",
+  "disabled_on": { "groups": ["header", "footer"] },
+  "settings": [
+    { "type": "blog", "id": "blog", "label": "Blog" },
+    { "type": "range", "id": "post_limit", "label": "Posts to show", "min": 1, "max": 9, "step": 1, "default": 3 },
+    { "type": "range", "id": "columns_desktop", "label": "Columns on desktop", "min": 2, "max": 4, "step": 1, "default": 3 },
+    { "type": "checkbox", "id": "show_excerpt", "label": "Show excerpt", "default": true },
+    { "type": "header", "content": "Heading" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Journal" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Skin care tips & guides" },
+    { "type": "text", "id": "subheading", "label": "Subheading" },
+    { "type": "text", "id": "view_all_label", "label": "View all label", "default": "Read the blog" },
+    { "type": "text", "id": "read_more_label", "label": "Read more label", "default": "Read article" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "color", "id": "placeholder_color", "label": "Image placeholder", "default": "#f6efe2" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 64 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 64 }
+  ],
+  "presets": [{ "name": "AV Blog posts" }]
+}
+{% endschema %}

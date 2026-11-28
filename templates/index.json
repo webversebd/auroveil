@@ -9,6 +9,22 @@
  */
 {
   "sections": {
+    "av_blog_posts_Jr7kQe": {
+      "type": "av-blog-posts",
+      "settings": {
+        "blog": "news",
+        "post_limit": 3,
+        "columns_desktop": 3,
+        "show_excerpt": true,
+        "eyebrow": "Journal",
+        "heading": "Skin care tips & guides",
+        "subheading": "Simple routines and product guides for Bangladesh weather.",
+        "view_all_label": "Read the blog",
+        "read_more_label": "Read article",
+        "padding_top": 64,
+        "padding_bottom": 64
+      }
+    },
     "av_banner_slider_cXmGaE": {
       "type": "av-banner-slider",
       "blocks": {
@@ -1112,6 +1128,7 @@
     "av_testimonials_kMJ4T8",
     "av_brand_logos_MH7dpP",
     "av_gallery_i7kLDh",
+    "av_blog_posts_Jr7kQe",
     "av_trust_bar_cHngqQ"
   ]
 }
