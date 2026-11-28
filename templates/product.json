@@ -135,6 +135,8 @@
               "settings": {
                 "source": "description",
                 "heading": "Overview",
+                "heading_bn": "বিস্তারিত",
+                "content_bn": "{{ closest.product.metafields.custom.overview_bn | metafield_tag }}",
                 "content": "",
                 "always_open": false,
                 "open_on_load": true
@@ -146,6 +148,8 @@
               "settings": {
                 "source": "custom",
                 "heading": "Benefits",
+                "heading_bn": "উপকারিতা",
+                "content_bn": "{{ closest.product.metafields.custom.benefits_bn | metafield_tag }}",
                 "content": "{{ closest.product.metafields.custom.benefits | metafield_tag }}",
                 "always_open": false,
                 "open_on_load": false
@@ -157,6 +161,8 @@
               "settings": {
                 "source": "custom",
                 "heading": "Ingredients",
+                "heading_bn": "উপাদান",
+                "content_bn": "{{ closest.product.metafields.custom.ingredients_bn | metafield_tag }}",
                 "content": "{{ closest.product.metafields.custom.ingredients | metafield_tag }}",
                 "always_open": false,
                 "open_on_load": false
@@ -168,6 +174,8 @@
               "settings": {
                 "source": "custom",
                 "heading": "How to use",
+                "heading_bn": "ব্যবহারের নিয়ম",
+                "content_bn": "{{ closest.product.metafields.custom.how_to_use_bn | metafield_tag }}",
                 "content": "{{ closest.product.metafields.custom.how_to_use | metafield_tag }}",
                 "always_open": false,
                 "open_on_load": false
@@ -753,6 +761,8 @@
                   "settings": {
                     "source": "description",
                     "heading": "Overview",
+                "heading_bn": "বিস্তারিত",
+                "content_bn": "{{ closest.product.metafields.custom.overview_bn | metafield_tag }}",
                     "content": "",
                     "always_open": false,
                     "open_on_load": true
@@ -764,6 +774,8 @@
                   "settings": {
                     "source": "custom",
                     "heading": "Benefits",
+                "heading_bn": "উপকারিতা",
+                "content_bn": "{{ closest.product.metafields.custom.benefits_bn | metafield_tag }}",
                     "content": "{{ closest.product.metafields.custom.benefits | metafield_tag }}",
                     "always_open": false,
                     "open_on_load": false
@@ -775,6 +787,8 @@
                   "settings": {
                     "source": "custom",
                     "heading": "Ingredients",
+                "heading_bn": "উপাদান",
+                "content_bn": "{{ closest.product.metafields.custom.ingredients_bn | metafield_tag }}",
                     "content": "{{ closest.product.metafields.custom.ingredients | metafield_tag }}",
                     "always_open": false,
                     "open_on_load": false
@@ -786,6 +800,8 @@
                   "settings": {
                     "source": "custom",
                     "heading": "How to use",
+                "heading_bn": "ব্যবহারের নিয়ম",
+                "content_bn": "{{ closest.product.metafields.custom.how_to_use_bn | metafield_tag }}",
                     "content": "{{ closest.product.metafields.custom.how_to_use | metafield_tag }}",
                     "always_open": false,
                     "open_on_load": false

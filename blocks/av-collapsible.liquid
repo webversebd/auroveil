@@ -3,7 +3,41 @@
 {%- endcapture -%}
 
 {%- if items != blank -%}
-  <div class="av-collapsibles" {{ block.shopify_attributes }}>{{ items }}</div>
+  <div class="av-collapsibles" id="AvCollapsibles-{{ block.id }}" {{ block.shopify_attributes }}>
+    {%- if block.settings.show_lang_toggle and items contains 'data-av-has-bn' -%}
+      <div class="av-lang-toggle" role="group" aria-label="Language for product details">
+        <span class="av-lang-toggle__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+        </span>
+        <button type="button" class="av-lang-toggle__btn" data-av-lang-set="en" aria-pressed="true">English</button>
+        <button type="button" class="av-lang-toggle__btn" data-av-lang-set="bn" aria-pressed="false" lang="bn">বাংলা</button>
+      </div>
+      <script>
+        (function () {
+          var root = document.getElementById('AvCollapsibles-{{ block.id }}');
+          if (!root) return;
+          var KEY = 'av-details-lang';
+          var apply = function (lang) {
+            root.setAttribute('data-av-lang', lang);
+            root.querySelectorAll('[data-av-lang-set]').forEach(function (btn) {
+              btn.setAttribute('aria-pressed', btn.getAttribute('data-av-lang-set') === lang ? 'true' : 'false');
+            });
+          };
+          var saved = 'en';
+          try { saved = localStorage.getItem(KEY) === 'bn' ? 'bn' : 'en'; } catch (e) {}
+          apply(saved);
+          root.addEventListener('click', function (event) {
+            var btn = event.target.closest('[data-av-lang-set]');
+            if (!btn || !root.contains(btn)) return;
+            var lang = btn.getAttribute('data-av-lang-set');
+            apply(lang);
+            try { localStorage.setItem(KEY, lang); } catch (e) {}
+          });
+        })();
+      </script>
+    {%- endif -%}
+    {{ items }}
+  </div>
 {%- elsif request.design_mode -%}
   <div class="av-collapsibles av-collapsibles--empty" {{ block.shopify_attributes }}>
     <p class="av-collapsibles__hint">Add a AV Collapsible item inside this block.</p>
@@ -22,6 +56,59 @@
     border-radius: 14px;
   }
 
+  .av-lang-toggle {
+    --lt-fg: var(--av-fg, var(--color-foreground, #2f3524));
+    --lt-accent: var(--av-accent, var(--color-primary-button-background, var(--lt-fg)));
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 12px;
+    padding: 3px;
+    border: 1px solid color-mix(in srgb, var(--lt-fg) 14%, transparent);
+    border-radius: 999px;
+    color: var(--lt-fg);
+  }
+
+  .av-lang-toggle__icon {
+    display: grid;
+    place-items: center;
+    padding-inline: 8px 4px;
+    opacity: 0.7;
+  }
+
+  .av-lang-toggle__btn {
+    min-height: 32px;
+    padding: 4px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .av-lang-toggle__btn[lang='bn'] {
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', sans-serif;
+  }
+
+  .av-lang-toggle__btn:hover {
+    background: color-mix(in srgb, var(--lt-accent) 10%, transparent);
+  }
+
+  .av-lang-toggle__btn[aria-pressed='true'] {
+    background: var(--lt-accent);
+    color: var(--color-primary-button-text, #fff);
+  }
+
+  .av-lang-toggle__btn:focus-visible {
+    outline: 2px solid var(--lt-accent);
+    outline-offset: 2px;
+  }
+
   .av-collapsibles__hint {
     margin: 0;
     font-size: 0.875rem;
@@ -34,7 +121,14 @@
   "name": "AV Collapsibles",
   "tag": null,
   "settings": [
-    { "type": "paragraph", "content": "Add collapsible items inside this block. One item can show the product description, the others can pull any dynamic source." }
+    { "type": "paragraph", "content": "Add collapsible items inside this block. One item can show the product description, the others can pull any dynamic source." },
+    {
+      "type": "checkbox",
+      "id": "show_lang_toggle",
+      "label": "Show English / বাংলা toggle",
+      "info": "Appears only on products where at least one item has Bangla content.",
+      "default": true
+    }
   ],
   "blocks": [{ "type": "_av-collapsible-item" }]
 }

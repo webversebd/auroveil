@@ -16,6 +16,22 @@
   if heading == blank and from_description
     assign heading = 'Description'
   endif
+
+  comment
+    Bangla version, shown when the shopper switches the AV Collapsibles toggle to বাংলা.
+    With no Bangla content the item keeps its English text in both languages.
+  endcomment
+  assign body_bn = s.content_bn
+  assign heading_bn = s.heading_bn | default: heading
+  assign has_bn = false
+  assign swap_heading = false
+  if s.heading_bn != blank
+    assign swap_heading = true
+  endif
+  if body_bn != blank
+    assign has_bn = true
+    assign swap_heading = true
+  endif
 -%}
 
 {%- if body != blank and heading != blank -%}
@@ -25,10 +41,23 @@
       {% if from_description %}
         data-av-desc
       {% endif %}
+      {% if has_bn %}
+        data-av-has-bn
+      {% endif %}
       {{ block.shopify_attributes }}
     >
-      <h2 class="av-collapsible__summary">{{ heading | escape }}</h2>
-      <div class="av-collapsible__body">{{ body }}</div>
+      <h2 class="av-collapsible__summary">
+        {%- if swap_heading -%}
+          <span data-av-lang-en>{{ heading | escape }}</span>
+          <span data-av-lang-bn lang="bn">{{ heading_bn | escape }}</span>
+        {%- else -%}
+          {{ heading | escape }}
+        {%- endif -%}
+      </h2>
+      <div class="av-collapsible__body"{% if has_bn %} data-av-lang-en{% endif %}>{{ body }}</div>
+      {%- if has_bn -%}
+        <div class="av-collapsible__body" data-av-lang-bn lang="bn">{{ body_bn }}</div>
+      {%- endif -%}
     </section>
   {%- else -%}
     <details
@@ -39,15 +68,26 @@
       {% if from_description %}
         data-av-desc
       {% endif %}
+      {% if has_bn %}
+        data-av-has-bn
+      {% endif %}
       {{ block.shopify_attributes }}
     >
       <summary class="av-collapsible__summary">
-        <span>{{ heading | escape }}</span>
+        {%- if swap_heading -%}
+          <span data-av-lang-en>{{ heading | escape }}</span>
+          <span data-av-lang-bn lang="bn">{{ heading_bn | escape }}</span>
+        {%- else -%}
+          <span>{{ heading | escape }}</span>
+        {%- endif -%}
         <span class="av-collapsible__icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </span>
       </summary>
-      <div class="av-collapsible__body">{{ body }}</div>
+      <div class="av-collapsible__body"{% if has_bn %} data-av-lang-en{% endif %}>{{ body }}</div>
+      {%- if has_bn -%}
+        <div class="av-collapsible__body" data-av-lang-bn lang="bn">{{ body_bn }}</div>
+      {%- endif -%}
     </details>
   {%- endif -%}
 {%- endif -%}
@@ -150,6 +190,27 @@
     overflow-x: auto;
   }
 
+  .av-collapsible [data-av-lang-bn],
+  .av-collapsibles[data-av-lang='bn'] .av-collapsible [data-av-lang-en] {
+    display: none;
+  }
+
+  .av-collapsibles[data-av-lang='bn'] .av-collapsible .av-collapsible__body[data-av-lang-bn] {
+    display: block;
+  }
+
+  .av-collapsibles[data-av-lang='bn'] .av-collapsible__summary > [data-av-lang-bn] {
+    display: inline;
+  }
+
+  .av-collapsible [lang='bn'] {
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', 'Vrinda', var(--font-body--family, sans-serif);
+  }
+
+  .av-collapsible__body[lang='bn'] {
+    line-height: 1.85;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     details.av-collapsible::details-content,
     .av-collapsible__icon {
@@ -180,6 +241,19 @@
       "label": "Content",
       "info": "Type text, or use the connect icon to pull a product metafield such as size guide, care or materials. The item hides itself when the metafield is empty.",
       "visible_if": "{{ block.settings.source == 'custom' }}"
+    },
+    { "type": "header", "content": "Bangla" },
+    {
+      "type": "text",
+      "id": "heading_bn",
+      "label": "Bangla heading",
+      "info": "Shown when a shopper switches the details to বাংলা."
+    },
+    {
+      "type": "richtext",
+      "id": "content_bn",
+      "label": "Bangla content",
+      "info": "Connect a Bangla product metafield, for example Overview (Bangla). When it is empty, the English text shows in both languages."
     },
     {
       "type": "checkbox",
