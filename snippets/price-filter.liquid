@@ -110,7 +110,7 @@
                 class="field__label price-facet__label"
                 for="{{ filter.label | escape }}-GTE-{{ id_prefix }}"
               >
-                {{ cart.currency.symbol }}
+                {{ 0 | money | split: '0' | first | strip | default: cart.currency.symbol }}
               </label>
             </div>
 
@@ -137,7 +137,7 @@
                 class="field__label price-facet__label"
                 for="{{ filter.label | escape }}-LTE-{{ id_prefix }}"
               >
-                {{ cart.currency.symbol }}
+                {{ 0 | money | split: '0' | first | strip | default: cart.currency.symbol }}
               </label>
             </div>
           </div>

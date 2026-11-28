@@ -13,6 +13,7 @@
   @param {string} [inputRef] - input ref attribute for use with component framework
   @param {string} [labelRef] - label ref attribute for use with component framework
   @param {boolean} [autofocus] - whether the input should be autofocused
+  @param {number} [count] - number of results for this option, shown next to the label
 {%- enddoc -%}
 <div
   class="checkbox{% if disabled %} checkbox--disabled{% endif %}"
@@ -53,5 +54,8 @@
   >
     {{ 'icon-checkmark.svg' | inline_asset_content }}
     <span class="checkbox__label-text">{{- label -}}</span>
+    {%- if count != blank -%}
+      <span class="checkbox__count">{{ count }}</span>
+    {%- endif -%}
   </label>
 </div>

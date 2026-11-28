@@ -66,9 +66,54 @@
       lo.value = Math.round(parse(minInput.value) || 0);
       hi.value = Math.round(parse(maxInput.value) || top);
 
+      const fmt = (n) => symbol + Number(n).toLocaleString('en-US');
+      const moneyFormat = facet.dataset.moneyFormat || facet.querySelector('[data-money-format]')?.dataset.moneyFormat || '';
+      const symbol = (moneyFormat.split(/\{\{/)[0].trim() || (facet.querySelector('.price-facet__label')?.textContent || '').trim()) + ' ';
+
+      const values = document.createElement('div');
+      values.className = 'av-range-values';
+      values.setAttribute('aria-live', 'polite');
+      values.innerHTML =
+        '<span data-lo></span><span class="av-range-values__sep">&ndash;</span><span data-hi></span>';
+      wrap.before(values);
+
+      const chips = document.createElement('ul');
+      chips.className = 'av-price-chips';
+      const steps = [500, 1000, 2000, 5000, 10000, 20000].filter((v) => v < top);
+      const ranges = [];
+      steps.forEach((v, i) => ranges.push([i === 0 ? 0 : steps[i - 1], v]));
+      if (steps.length) ranges.push([steps[steps.length - 1], top]);
+      ranges.slice(0, 5).forEach(([a, b]) => {
+        const label =
+          a === 0 ? 'Under ' + fmt(b) : b === top ? fmt(a) + '+' : fmt(a) + ' – ' + fmt(b);
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'av-price-chip';
+        btn.textContent = label;
+        btn.dataset.lo = a;
+        btn.dataset.hi = b;
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('aria-pressed') === 'true';
+          lo.value = active ? 0 : a;
+          hi.value = active ? top : b;
+          paint();
+          write();
+          minInput.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        li.append(btn);
+        chips.append(li);
+      });
+      if (ranges.length) anchor.after(chips);
+
       const paint = () => {
         wrap.style.setProperty('--lo', (lo.value / top) * 100 + '%');
         wrap.style.setProperty('--hi', (hi.value / top) * 100 + '%');
+        values.querySelector('[data-lo]').textContent = fmt(lo.value);
+        values.querySelector('[data-hi]').textContent = fmt(hi.value);
+        chips.querySelectorAll('.av-price-chip').forEach((c) => {
+          c.setAttribute('aria-pressed', +c.dataset.lo === +lo.value && +c.dataset.hi === +hi.value ? 'true' : 'false');
+        });
       };
 
       const clamp = (changed) => {
@@ -107,10 +152,56 @@
       paint();
     };
 
+    const addSearch = (list) => {
+      if (list.dataset.avSearch) return;
+      const items = [...list.querySelectorAll(':scope > .facets__inputs-list-item')];
+      if (items.length < 8 || !list.querySelector('.checkbox')) return;
+      list.dataset.avSearch = 'true';
+      const label = list.closest('.facets__panel')?.querySelector('.facets__label')?.textContent.trim() || '';
+      const box = document.createElement('div');
+      box.className = 'av-fsearch';
+      box.innerHTML =
+        '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4" stroke-linecap="round"/></svg>' +
+        '<input class="av-fsearch__input" type="search" autocomplete="off">' +
+        '<p class="av-fsearch__empty" hidden>No match</p>';
+      const input = box.querySelector('input');
+      input.placeholder = 'Search ' + label.toLowerCase();
+      input.setAttribute('aria-label', 'Search ' + label);
+      const empty = box.querySelector('.av-fsearch__empty');
+      const wrapper = list.closest('.facets__inputs-wrapper') || list;
+      wrapper.before(box);
+      const showMore = list.closest('.facets__panel')?.querySelector('show-more-component, .show-more');
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') e.preventDefault();
+      });
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        items.forEach((li) => {
+          const text = (li.querySelector('.checkbox__label-text')?.textContent || li.textContent).toLowerCase();
+          const match = !q || text.includes(q);
+          li.hidden = !match;
+          if (match) shown++;
+        });
+        list.classList.toggle('av-fsearch-active', !!q);
+        empty.hidden = shown > 0;
+        if (showMore) showMore.toggleAttribute('data-av-searching', !!q);
+      });
+    };
+
     const start = () => {
       const root = document.querySelector('results-list[section-id="' + sectionId + '"]');
-      if (!root || root.dataset.priceSlider !== 'true') return;
-      const scan = () => root.querySelectorAll('price-facet-component').forEach(build);
+      if (!root) return;
+      if (root.dataset.priceSlider !== 'true') {
+        const scanLists = () => root.querySelectorAll('.facets__inputs-list').forEach(addSearch);
+        scanLists();
+        new MutationObserver(scanLists).observe(root, { childList: true, subtree: true });
+        return;
+      }
+      const scan = () => {
+        root.querySelectorAll('price-facet-component').forEach(build);
+        root.querySelectorAll('.facets__inputs-list').forEach(addSearch);
+      };
       scan();
       new MutationObserver(scan).observe(root, { childList: true, subtree: true });
     };
@@ -842,6 +933,228 @@
       height: 42px;
       font-size: 0.875rem;
       font-weight: 500;
+    }
+  }
+  /* ---------- Filter redesign ---------- */
+  .av-cg .facets .checkbox__label {
+    width: 100%;
+  }
+
+  .av-cg .facets .checkbox__count {
+    margin-inline-start: auto;
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--av-fg) 6%, transparent);
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .av-cg .facets .checkbox__input:checked + .checkbox__label .checkbox__count {
+    background: var(--av-accent);
+    color: #ffffff;
+  }
+
+  .av-cg .facets .checkbox__input:checked + .checkbox__label .checkbox__label-text {
+    font-weight: 600;
+  }
+
+  .av-cg .facets .facets__inputs-list-item .checkbox {
+    padding: 7px 10px;
+    margin-inline: -10px;
+    border-radius: 10px;
+    transition: background-color 0.2s ease;
+  }
+
+  .av-cg .facets .facets__inputs-list-item .checkbox:not(.checkbox--disabled):hover {
+    background: color-mix(in srgb, var(--av-accent) 7%, transparent);
+  }
+
+  .av-cg .facets .checkbox--disabled .checkbox__count {
+    opacity: 0.5;
+  }
+
+  /* Option search (long lists such as Brand) */
+  .av-cg .av-fsearch {
+    position: relative;
+    margin: 0 0 10px;
+  }
+
+  .av-cg .av-fsearch__input {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px 0 38px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--av-fg) 5%, transparent);
+    color: var(--av-fg);
+    font: inherit;
+    font-size: 0.875rem;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+
+  .av-cg .av-fsearch__input:focus {
+    outline: 0;
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--av-accent);
+  }
+
+  .av-cg .av-fsearch svg {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .av-cg .av-fsearch__empty {
+    margin: 4px 0 8px;
+    font-size: 0.8125rem;
+    opacity: 0.6;
+  }
+
+  .av-cg .facets__inputs-list-item[hidden] {
+    display: none !important;
+  }
+
+  .av-cg .av-fsearch-active > .facets__inputs-list-item.hidden:not([hidden]) {
+    display: block !important;
+  }
+
+  .av-cg .show-more[data-av-searching] .show-more__button {
+    display: none;
+  }
+
+  /* Price range */
+  .av-cg .av-range-values {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 2px 0 6px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-cg .av-range-values__sep {
+    font-weight: 400;
+    opacity: 0.5;
+  }
+
+  .av-cg .av-range {
+    height: 28px;
+    margin: 0 10px 16px;
+  }
+
+  .av-cg .av-range__track {
+    height: 6px;
+    border-radius: 6px;
+  }
+
+  .av-cg .av-range__input::-webkit-slider-runnable-track {
+    height: 28px;
+  }
+
+  .av-cg .av-range__input::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    border-width: 4px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s ease;
+  }
+
+  .av-cg .av-range__input::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-width: 4px;
+  }
+
+  .av-cg .av-range__input:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    transform: scale(1.12);
+  }
+
+  .av-cg .price-facet__inputs-wrapper {
+    gap: 10px;
+  }
+
+  .av-cg .price-facet .field__input {
+    height: 44px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-cg--slider .price-facet__highest-price {
+    display: none;
+  }
+
+  .av-cg .av-price-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-cg .av-price-chip {
+    padding: 7px 12px;
+    border: 1px solid var(--av-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--av-fg);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .av-cg .av-price-chip:hover {
+    border-color: var(--av-accent);
+    color: var(--av-accent);
+  }
+
+  .av-cg .av-price-chip[aria-pressed='true'] {
+    border-color: var(--av-accent);
+    background: var(--av-accent);
+    color: #ffffff;
+  }
+
+  .av-cg .av-price-chip:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 2px;
+  }
+
+  /* Desktop sidebar: clean card */
+  @media (min-width: 750px) {
+    .av-cg--fp-card .facets--vertical:not(.facets--drawer) .facets__form-wrapper {
+      padding: 8px 22px 10px;
+      border: 1px solid var(--av-line);
+      border-radius: 20px;
+      background: var(--av-bg, #ffffff);
+      box-shadow: 0 18px 40px -30px rgb(0 0 0 / 0.35);
+    }
+
+    .av-cg .facets--vertical:not(.facets--drawer) .facets__summary {
+      letter-spacing: 0.08em;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-cg .av-range__input::-webkit-slider-thumb,
+    .av-cg .facets .checkbox,
+    .av-cg .av-price-chip {
+      transition: none;
     }
   }
 {% endstyle %}
