@@ -126,7 +126,7 @@
                 {%- endif -%}
                 type="text"
                 inputmode="decimal"
-                placeholder="{{ filter.range_max | money_without_currency }}"
+                placeholder="{{ filter.range_max | money_without_currency | replace: '.00', '' }}"
                 data-min="{{ max_input_min_value | money_without_currency }}"
                 data-max="{{ filter.range_max | money_without_currency }}"
                 ref="maxInput"

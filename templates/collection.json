@@ -132,7 +132,7 @@
         "layout_type": "grid",
         "product_card_size": "large",
         "mobile_product_card_size": "small",
-        "columns_desktop": "3",
+        "columns_desktop": "4",
         "enable_infinite_scroll": false,
         "products_per_page": 12,
         "filter_panel": "card",

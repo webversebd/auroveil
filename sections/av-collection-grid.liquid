@@ -1176,12 +1176,6 @@
     height: 100%;
   }
 
-  @media screen and (min-width: 990px) {
-    .av-cg .collection-wrapper:has(.facets--vertical) {
-      --facets-vertical-col-width: 6;
-    }
-  }
-
   .av-cg .show-more[data-av-searching] .show-more__button {
     display: none;
   }
@@ -1330,8 +1324,8 @@
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .facets__panel > .facets__summary {
-    padding: 14px 0 12px;
-    font-size: 1rem;
+    padding: 14px 0 10px;
+    font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
@@ -1374,9 +1368,9 @@
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__label {
     width: auto;
     max-width: 100%;
-    min-height: 40px;
-    gap: 7px;
-    padding: 8px 14px;
+    min-height: 34px;
+    gap: 6px;
+    padding: 6px 11px;
     border: 1px solid var(--av-line);
     border-radius: 999px;
     background: #ffffff;
@@ -1401,11 +1395,17 @@
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__label-text {
     padding-inline-start: 0;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__count {
+    min-width: 20px;
     margin-inline-start: 0;
+    padding: 1px 6px;
+    background: color-mix(in srgb, #d89a2b 18%, transparent);
+    color: #94640f;
+    font-size: 0.625rem;
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__input:checked + .checkbox__label {
