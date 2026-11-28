@@ -387,7 +387,8 @@
         "sale_color": "#94640f",
         "padding_top": 32,
         "padding_bottom": 56
-      }
+      },
+      "disabled": true
     },
     "av_faq_wzWyAw": {
       "type": "av-faq",
@@ -470,20 +471,20 @@
           "type": "_product-media-gallery",
           "static": true,
           "settings": {
-            "media_presentation": "grid",
+            "media_presentation": "carousel",
             "media_columns": "two",
             "image_gap": 4,
             "large_first_image": false,
             "icons_style": "arrow",
-            "slideshow_controls_style": "counter",
+            "slideshow_controls_style": "thumbnails",
             "slideshow_mobile_controls_style": "dots",
-            "thumbnail_position": "right",
-            "thumbnail_width": 44,
-            "thumbnail_radius": 0,
-            "aspect_ratio": "adapt",
-            "constrain_to_viewport": true,
+            "thumbnail_position": "bottom",
+            "thumbnail_width": 72,
+            "thumbnail_radius": 12,
+            "aspect_ratio": "1",
+            "constrain_to_viewport": false,
             "media_fit": "contain",
-            "media_radius": 0,
+            "media_radius": 20,
             "extend_media": false,
             "zoom": true,
             "video_loop": false,
@@ -505,7 +506,7 @@
             "custom_width_mobile": 100,
             "height": "fit",
             "details_position": "flex-start",
-            "gap": 28,
+            "gap": 20,
             "sticky_details_desktop": true,
             "background_media": "none",
             "background_color": "",
@@ -533,7 +534,7 @@
                 "align_baseline": false,
                 "horizontal_alignment_flex_direction_column": "flex-start",
                 "vertical_alignment_flex_direction_column": "center",
-                "gap": 12,
+                "gap": 8,
                 "width": "fill",
                 "custom_width": 100,
                 "width_mobile": "fill",
@@ -594,7 +595,7 @@
                     "show_sale_price_first": true,
                     "show_installments": false,
                     "show_tax_info": false,
-                    "type_preset": "paragraph",
+                    "type_preset": "h4",
                     "width": "100%",
                     "alignment": "left",
                     "font": "var(--font-body--family)",
@@ -609,9 +610,36 @@
                     "padding-inline-end": 0
                   },
                   "blocks": {}
+                },
+                "text_vendor": {
+                  "type": "text",
+                  "name": "t:names.product_title",
+                  "settings": {
+                    "text": "<p>{{ closest.product.vendor }}</p>",
+                    "width": "100%",
+                    "max_width": "normal",
+                    "alignment": "left",
+                    "type_preset": "paragraph",
+                    "font": "var(--font-body--family)",
+                    "font_size": "1rem",
+                    "line_height": "normal",
+                    "letter_spacing": "normal",
+                    "case": "uppercase",
+                    "wrap": "pretty",
+                    "text_color": "",
+                    "background": false,
+                    "background_color": "#00000026",
+                    "corner_radius": 0,
+                    "padding-block-start": 0,
+                    "padding-block-end": 0,
+                    "padding-inline-start": 0,
+                    "padding-inline-end": 0
+                  },
+                  "blocks": {}
                 }
               },
               "block_order": [
+                "text_vendor",
                 "text_xrnftG",
                 "price_tVjtKg"
               ]
@@ -711,56 +739,283 @@
               },
               "block_order": []
             },
-            "text_aEtTtq": {
-              "type": "text",
-              "name": "t:names.product_description",
+            "inventory_av": {
+              "type": "product-inventory",
+              "settings": {}
+            },
+            "quick_buy_av": {
+              "type": "av-quick-buy",
               "settings": {
-                "text": "{{ closest.product.description }}",
-                "width": "100%",
-                "max_width": "normal",
-                "alignment": "left",
-                "type_preset": "rte",
-                "font": "var(--font-body--family)",
-                "font_size": "1rem",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "wrap": "pretty",
-                "text_color": "",
-                "background": false,
-                "background_color": "#00000026",
-                "corner_radius": 0,
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
+                "show_buy_now": false,
+                "buy_now_label": "Buy now",
+                "buy_color": "#2f3524",
+                "show_whatsapp": true,
+                "whatsapp_number": "8801962333624",
+                "whatsapp_label": "WhatsApp",
+                "whatsapp_message": "Hi, I would like to order this product:",
+                "whatsapp_color": "#3d7d5c",
+                "delivery_text": "Delivery in 2–4 working days inside Dhaka and 3–6 days across Bangladesh"
+              }
+            },
+            "av_coupons_abzY7q": {
+              "type": "av-coupons",
+              "name": "AV Coupons",
+              "settings": {
+                "columns_desktop": 2,
+                "columns_mobile": "1.12",
+                "corner_radius": 18,
+                "show_arrows": false,
+                "show_dots": false,
+                "autoplay": false,
+                "autoplay_speed": 5,
+                "animate": false,
+                "coupon_accent": "#4d5a3a",
+                "coupon_surface": "#ffffff",
+                "coupon_ink": "#2f3524",
+                "show_store_coupons": false,
+                "copy_label": "Copy code",
+                "copied_label": "Copied!"
+              },
+              "blocks": {
+                "av_coupon_F34kPm": {
+                  "type": "_av-coupon",
+                  "name": "AV Coupon",
+                  "settings": {
+                    "value": "5%",
+                    "value_label": "OFF",
+                    "title": "Welcome offer",
+                    "description": "Get 5% OFF on Your First Order!",
+                    "code": "WELCOME5",
+                    "expiry": "Valid until 30 November",
+                    "link": "",
+                    "link_label": "Shop now",
+                    "ticket_accent": ""
+                  },
+                  "blocks": {}
+                },
+                "av_coupon_nc4tfN": {
+                  "type": "_av-coupon",
+                  "name": "AV Coupon",
+                  "settings": {
+                    "value": "15%",
+                    "value_label": "OFF",
+                    "title": "Bundle Offer",
+                    "description": "Get 15% OFF When You Buy 5 Products Together!",
+                    "code": "BUY5SAVE15",
+                    "expiry": "Limited time",
+                    "link": "",
+                    "link_label": "Shop now",
+                    "ticket_accent": ""
+                  },
+                  "blocks": {}
+                },
+                "av_coupon_xtETDg": {
+                  "type": "_av-coupon",
+                  "settings": {
+                    "value": "20%",
+                    "value_label": "OFF",
+                    "title": "VIP EXCLUSIVE",
+                    "description": "On Orders Above 10,000!",
+                    "code": "VIP20",
+                    "expiry": "Valid until 31 Dec",
+                    "link": "",
+                    "link_label": "Shop now",
+                    "ticket_accent": ""
+                  },
+                  "blocks": {}
+                },
+                "av_coupon_6ECVr3": {
+                  "type": "_av-coupon",
+                  "settings": {
+                    "value": "10%",
+                    "value_label": "OFF",
+                    "title": "Winter Offer",
+                    "description": "Enjoy 10% OFF when you shop for more than 5,000 this winter!",
+                    "code": "WINTER10",
+                    "expiry": "Limited Time Offer",
+                    "link": "",
+                    "link_label": "Shop now",
+                    "ticket_accent": ""
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "av_coupon_F34kPm",
+                "av_coupon_nc4tfN",
+                "av_coupon_xtETDg",
+                "av_coupon_6ECVr3"
+              ]
+            },
+            "av_bundle_offer_b1": {
+              "type": "av-bundle-offer",
+              "settings": {
+                "eyebrow": "Multi-buy",
+                "heading": "Bundle & Save",
+                "layout": "vertical",
+                "label": "Buy [qty]",
+                "save_label": "Save",
+                "single_label": "Regular price",
+                "each_label": "each",
+                "accent_color": "",
+                "badge_color": ""
               },
               "blocks": {}
+            },
+            "av_combo_products_c1": {
+              "type": "av-combo-products",
+              "settings": {
+                "eyebrow": "Combo set",
+                "heading": "What's inside",
+                "layout": "horizontal",
+                "products": [],
+                "show_price": true,
+                "link_products": true,
+                "show_summary": true,
+                "worth_label": "Worth",
+                "pay_label": "Combo price",
+                "save_label": "You save",
+                "accent_color": ""
+              },
+              "blocks": {}
+            },
+            "av_collapsible_UYDrwf": {
+              "type": "av-collapsible",
+              "settings": {},
+              "blocks": {
+                "av_collapsible_item_7dJfRk": {
+                  "type": "_av-collapsible-item",
+                  "settings": {
+                    "source": "description",
+                    "heading": "Overview",
+                    "content": "",
+                    "always_open": false,
+                    "open_on_load": true
+                  },
+                  "blocks": {}
+                },
+                "av_collapsible_item_ch8QLy": {
+                  "type": "_av-collapsible-item",
+                  "settings": {
+                    "source": "custom",
+                    "heading": "Benefits",
+                    "content": "{{ closest.product.metafields.custom.benefits | metafield_tag }}",
+                    "always_open": false,
+                    "open_on_load": false
+                  },
+                  "blocks": {}
+                },
+                "av_collapsible_item_ing01": {
+                  "type": "_av-collapsible-item",
+                  "settings": {
+                    "source": "custom",
+                    "heading": "Ingredients",
+                    "content": "{{ closest.product.metafields.custom.ingredients | metafield_tag }}",
+                    "always_open": false,
+                    "open_on_load": false
+                  },
+                  "blocks": {}
+                },
+                "av_collapsible_item_use01": {
+                  "type": "_av-collapsible-item",
+                  "settings": {
+                    "source": "custom",
+                    "heading": "How to use",
+                    "content": "{{ closest.product.metafields.custom.how_to_use | metafield_tag }}",
+                    "always_open": false,
+                    "open_on_load": false
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "av_collapsible_item_7dJfRk",
+                "av_collapsible_item_ch8QLy",
+                "av_collapsible_item_ing01",
+                "av_collapsible_item_use01"
+              ]
+            },
+            "av_highlights_6NJn97": {
+              "type": "av-highlights",
+              "settings": {
+                "style": "plain",
+                "columns": "4",
+                "accent_color": ""
+              },
+              "blocks": {
+                "av_highlight_LNGbVp": {
+                  "type": "_av-highlight",
+                  "settings": {
+                    "icon": "cash",
+                    "title": "",
+                    "text": "Cash on delivery available"
+                  },
+                  "blocks": {}
+                },
+                "av_highlight_M3KQ6V": {
+                  "type": "_av-highlight",
+                  "settings": {
+                    "icon": "exchange",
+                    "title": "",
+                    "text": "7-day easy exchange"
+                  },
+                  "blocks": {}
+                },
+                "av_highlight_AXHgbL": {
+                  "type": "_av-highlight",
+                  "settings": {
+                    "icon": "package",
+                    "title": "",
+                    "text": "Securely packed and delivered"
+                  },
+                  "blocks": {}
+                },
+                "av_highlight_auth01": {
+                  "type": "_av-highlight",
+                  "settings": {
+                    "icon": "shield",
+                    "title": "",
+                    "text": "100% authentic products"
+                  },
+                  "blocks": {}
+                }
+              },
+              "block_order": [
+                "av_highlight_LNGbVp",
+                "av_highlight_M3KQ6V",
+                "av_highlight_AXHgbL",
+                "av_highlight_auth01"
+              ]
             }
           },
           "block_order": [
             "group_icgrde",
+            "inventory_av",
             "divider_VJhene",
             "variant_picker_R3rGDr",
             "buy_buttons_eYQEYi",
-            "text_aEtTtq"
+            "quick_buy_av",
+            "av_coupons_abzY7q",
+            "av_bundle_offer_b1",
+            "av_combo_products_c1",
+            "av_collapsible_UYDrwf",
+            "av_highlights_6NJn97"
           ]
         }
       },
       "block_order": [
         "disclosures_g9mWze"
       ],
-      "disabled": true,
       "settings": {
         "content_width": "content-center-aligned",
         "desktop_media_position": "left",
-        "equal_columns": false,
+        "equal_columns": true,
         "limit_details_width": false,
         "gap": 48,
         "enable_sticky_add_to_cart": true,
         "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 0,
-        "padding-block-end": 0
+        "padding-block-start": 8,
+        "padding-block-end": 48
       }
     },
     "av_product_recommendations_AyAF8J": {
@@ -800,12 +1055,17 @@
         "padding_top": 56,
         "padding_bottom": 56
       }
+    },
+    "av_breadcrumb_pi": {
+      "type": "av-breadcrumb",
+      "settings": {}
     }
   },
   "order": [
-    "av_product_kBz9Ct",
-    "av_faq_wzWyAw",
+    "av_breadcrumb_pi",
     "main",
-    "av_product_recommendations_AyAF8J"
+    "av_product_recommendations_AyAF8J",
+    "av_faq_wzWyAw",
+    "av_product_kBz9Ct"
   ]
 }
