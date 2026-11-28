@@ -6,13 +6,15 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */{
+ */
+{
   "sections": {
     "main": {
       "type": "main-blog",
       "blocks": {
         "title": {
           "type": "text",
+          "disabled": true,
           "name": "Title",
           "settings": {
             "text": "<h1>{{ closest.blog.title }}</h1>",
@@ -101,9 +103,20 @@
         "padding-block-start": 0,
         "padding-block-end": 48
       }
+    },
+    "av_blog_header": {
+      "type": "av-page-header",
+      "settings": {
+        "eyebrow": "Journal",
+        "subtitle": "Skin care routines, product guides and beauty tips for Bangladesh.",
+        "show_breadcrumb": true,
+        "home_label": "Home",
+        "layout": "centered"
+      }
     }
   },
   "order": [
+    "av_blog_header",
     "main"
   ]
 }

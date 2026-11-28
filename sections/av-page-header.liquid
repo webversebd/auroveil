@@ -1,5 +1,6 @@
 {%- liquid
   assign s = section.settings
+  assign ph_title = page.title | default: blog.title
   assign layout = s.layout
   if s.image == blank
     assign layout = 'centered'
@@ -23,7 +24,7 @@
         <nav class="av-ph__crumbs" aria-label="Breadcrumb">
           <a class="av-ph__crumb" href="{{ routes.root_url }}">{{ s.home_label | escape }}</a>
           <span class="av-ph__sep" aria-hidden="true">/</span>
-          <span class="av-ph__crumb av-ph__crumb--current" aria-current="page">{{ page.title | escape }}</span>
+          <span class="av-ph__crumb av-ph__crumb--current" aria-current="page">{{ ph_title | escape }}</span>
         </nav>
       {%- endif -%}
 
@@ -31,7 +32,7 @@
         <p class="av-ph__eyebrow">{{ s.eyebrow | escape }}</p>
       {%- endif -%}
 
-      <h1 class="av-ph__title">{{ page.title | escape }}</h1>
+      <h1 class="av-ph__title">{{ ph_title | escape }}</h1>
 
       {%- if s.subtitle != blank -%}
         <p class="av-ph__subtitle">{{ s.subtitle | escape }}</p>
@@ -224,7 +225,7 @@
   "tag": "div",
   "class": "av-section",
   "enabled_on": {
-    "templates": ["page"]
+    "templates": ["page", "blog"]
   },
   "settings": [
     { "type": "paragraph", "content": "The page title comes from the page name. Hide the default page title section when using this." },

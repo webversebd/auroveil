@@ -72,7 +72,7 @@
   {%- if show_fabs -%}
     <div class="av-mnav__fabs">
       {%- if wa_number != blank -%}
-        <a class="av-mnav__fab av-mnav__fab--wa" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener" aria-label="{{ s.whatsapp_label | escape }}">
+        <a class="av-mnav__fab av-mnav__fab--wa" style="--av-mnav-wa: {{ s.whatsapp_color | default: '#3d7d5c' }};" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener" aria-label="{{ s.whatsapp_label | escape }}">
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 15.8A8.5 8.5 0 1 1 8.4 19Z"/><path d="M9 9.2c.2 2.6 2.4 4.9 5.2 5.6l1.2-1.3-1.9-1-.9.7c-.9-.4-1.7-1.2-2.1-2.1l.7-.9-1-1.9Z"/></svg>
         </a>
       {%- endif -%}
@@ -264,8 +264,9 @@
       width: 50px;
       height: 50px;
       border-radius: 50%;
-      background: #1f8f4e;
+      background: var(--av-mnav-wa, #3d7d5c);
       color: #ffffff;
+      box-shadow: 0 10px 24px -12px var(--av-mnav-wa, #3d7d5c);
     }
 
     .av-mnav__fab--top {
@@ -355,6 +356,7 @@
     { "type": "url", "id": "offers_url", "label": "Offers link", "info": "Leave empty to use the collection with the handle sale. The item hides when neither exists." },
     { "type": "text", "id": "whatsapp_number", "label": "WhatsApp number", "info": "With country code, for example 8801XXXXXXXXX. Leave empty to hide the button." },
     { "type": "text", "id": "whatsapp_label", "label": "WhatsApp accessibility label", "default": "Chat on WhatsApp" },
+    { "type": "color", "id": "whatsapp_color", "label": "WhatsApp button color", "default": "#3d7d5c" },
     { "type": "checkbox", "id": "show_top", "label": "Show back to top button", "default": true },
     { "type": "text", "id": "top_label", "label": "Back to top accessibility label", "default": "Back to top" },
     { "type": "header", "content": "Colors" },

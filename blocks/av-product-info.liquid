@@ -109,6 +109,52 @@
   </div>
 {%- endif -%}
 
+<style>
+  /* Product gallery arrows: large chevron in a round button, shown on hover */
+  @media (hover: hover) {
+    media-gallery.media-gallery--carousel slideshow-arrows {
+      mix-blend-mode: normal;
+      padding-inline: 16px;
+    }
+
+    media-gallery.media-gallery--carousel slideshow-arrows .slideshow-control {
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 0.94);
+      color: rgb(var(--color-foreground-rgb));
+      box-shadow: 0 10px 26px -12px rgb(0 0 0 / 0.45);
+      opacity: 0;
+      animation: none;
+      transition: opacity 0.25s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    media-gallery.media-gallery--carousel slideshow-component:is(:hover, :focus-within) slideshow-arrows .slideshow-control {
+      opacity: 1;
+    }
+
+    media-gallery.media-gallery--carousel slideshow-arrows .slideshow-control:hover {
+      background: #ffffff;
+      box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.5);
+    }
+
+    media-gallery.media-gallery--carousel slideshow-arrows .slideshow-control svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: reduce) {
+    media-gallery.media-gallery--carousel slideshow-arrows .slideshow-control {
+      transition: none;
+    }
+  }
+</style>
+
 {% stylesheet %}
   .av-pinfo {
     --av-pinfo-fg: var(--color-foreground);
