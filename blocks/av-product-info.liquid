@@ -1,0 +1,283 @@
+{%- doc -%}
+  Product meta (SKU, type, brand), price with sale badge and savings,
+  and stock status, styled like the original Auroveil product page.
+  Use it under the AV Product title block inside Product information.
+{%- enddoc -%}
+
+{%- liquid
+  assign s = block.settings
+  assign product = closest.product
+  if request.visual_preview_mode and product == blank
+    assign product = collections.all.products.first
+  endif
+  assign variant = product.selected_or_first_available_variant
+
+  assign on_sale = false
+  if variant.compare_at_price > variant.price
+    assign on_sale = true
+    assign saved = variant.compare_at_price | minus: variant.price
+    assign saved_money = saved | money_without_trailing_zeros
+    assign percent = saved | times: 100.0 | divided_by: variant.compare_at_price | round
+  endif
+
+  assign badge_text = ''
+  if on_sale
+    case s.badge_type
+      when 'label'
+        assign badge_text = 'Sale'
+      when 'percent'
+        assign badge_text = '-' | append: percent | append: '%'
+      when 'amount'
+        assign badge_text = 'Save ' | append: saved_money
+      when 'label_percent'
+        assign badge_text = 'Sale -' | append: percent | append: '%'
+    endcase
+  endif
+
+  assign low_stock = false
+  assign low_limit = s.low_stock_threshold | plus: 0
+  if low_limit > 0 and variant.available and variant.inventory_management == 'shopify'
+    if variant.inventory_quantity > 0 and variant.inventory_quantity <= low_limit
+      assign low_stock = true
+    endif
+  endif
+
+  assign show_sku = false
+  if s.show_sku and variant.sku != blank
+    assign show_sku = true
+  endif
+  assign show_type = false
+  if s.show_type and product.type != blank
+    assign show_type = true
+  endif
+  assign show_vendor = false
+  if s.show_vendor and product.vendor != blank
+    assign show_vendor = true
+  endif
+-%}
+
+{%- if product != blank -%}
+  <div
+    class="av-pinfo"
+    style="--av-pinfo-sale: {{ s.sale_color }};"
+    {{ block.shopify_attributes }}
+  >
+    {%- if show_sku or show_type or show_vendor -%}
+      <p class="av-pinfo__meta">
+        {%- if show_sku -%}
+          <span class="av-pinfo__meta-item"><span class="av-pinfo__meta-label">SKU:</span> {{ variant.sku | escape }}</span>
+        {%- endif -%}
+        {%- if show_type -%}
+          <span class="av-pinfo__meta-item"><span class="av-pinfo__meta-label">Type:</span> {{ product.type | escape }}</span>
+        {%- endif -%}
+        {%- if show_vendor -%}
+          <span class="av-pinfo__meta-item"><span class="av-pinfo__meta-label">Brand:</span> <a class="av-pinfo__meta-link" href="{{ product.vendor | url_for_vendor }}">{{ product.vendor | escape }}</a></span>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+
+    <div class="av-pinfo__price">
+      <span class="av-pinfo__now{% if on_sale %} av-pinfo__now--sale{% endif %}">
+        {{- variant.price | money_without_trailing_zeros -}}
+      </span>
+      {%- if on_sale -%}
+        <s class="av-pinfo__was">{{ variant.compare_at_price | money_without_trailing_zeros }}</s>
+      {%- endif -%}
+      {%- if badge_text != blank -%}
+        <span class="av-pinfo__badge av-pinfo__badge--sale">{{ badge_text | escape }}</span>
+      {%- endif -%}
+      {%- unless variant.available -%}
+        <span class="av-pinfo__badge av-pinfo__badge--sold">{{ 'products.product.sold_out' | t }}</span>
+      {%- endunless -%}
+    </div>
+
+    {%- if on_sale -%}
+      <p class="av-pinfo__save">Save {{ saved_money }} ({{ percent }}%)</p>
+    {%- endif -%}
+
+    {%- if s.show_stock_status -%}
+      {%- if low_stock -%}
+        <p class="av-pinfo__stock av-pinfo__stock--low">Only {{ variant.inventory_quantity }} left in stock</p>
+      {%- elsif variant.available -%}
+        <p class="av-pinfo__stock av-pinfo__stock--in">In stock</p>
+      {%- else -%}
+        <p class="av-pinfo__stock av-pinfo__stock--out">Out of stock</p>
+      {%- endif -%}
+    {%- elsif low_stock -%}
+      <p class="av-pinfo__stock av-pinfo__stock--low">Only {{ variant.inventory_quantity }} left in stock</p>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-pinfo {
+    --av-pinfo-fg: var(--color-foreground);
+    --av-pinfo-muted: rgb(var(--color-foreground-rgb) / 0.66);
+    display: grid;
+    gap: 12px;
+    width: 100%;
+    color: var(--av-pinfo-fg);
+  }
+
+  .av-pinfo__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--av-pinfo-muted);
+  }
+
+  .av-pinfo__meta-item + .av-pinfo__meta-item::before {
+    content: '';
+    display: inline-block;
+    width: 1px;
+    height: 0.9em;
+    margin-inline: 12px;
+    background: rgb(var(--color-foreground-rgb) / 0.28);
+    vertical-align: -0.1em;
+  }
+
+  .av-pinfo__meta-label {
+    font-weight: 600;
+    color: var(--av-pinfo-fg);
+  }
+
+  .av-pinfo__meta-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-pinfo__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .av-pinfo__now {
+    font-size: var(--av-fs-product-price, clamp(1.75rem, 3vw, 2.25rem));
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .av-pinfo__now--sale {
+    color: var(--av-pinfo-sale);
+  }
+
+  .av-pinfo__was {
+    font-size: 1.0625rem;
+    color: rgb(var(--color-foreground-rgb) / 0.52);
+  }
+
+  .av-pinfo__badge {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .av-pinfo__badge--sale {
+    background: var(--av-pinfo-sale);
+    color: #ffffff;
+  }
+
+  .av-pinfo__badge--sold {
+    background: var(--av-pinfo-fg);
+    color: var(--color-background, #ffffff);
+  }
+
+  .av-pinfo__save {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--av-pinfo-sale);
+  }
+
+  .av-pinfo__stock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .av-pinfo__stock::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--av-pinfo-sale);
+  }
+
+  .av-pinfo__stock--in::before {
+    background: #2f9e5b;
+    box-shadow: 0 0 0 3px rgb(47 158 91 / 0.22);
+  }
+
+  .av-pinfo__stock--out::before {
+    background: #c0392b;
+    box-shadow: 0 0 0 3px rgb(192 57 43 / 0.22);
+  }
+
+  @media (max-width: 749px) {
+    .av-pinfo__meta {
+      gap: 6px;
+    }
+
+    .av-pinfo__meta-item + .av-pinfo__meta-item::before {
+      display: none;
+    }
+
+    .av-pinfo__meta-item {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgb(var(--color-foreground-rgb) / 0.06);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Product info",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "Details" },
+    { "type": "checkbox", "id": "show_sku", "label": "Show SKU", "default": true },
+    { "type": "checkbox", "id": "show_type", "label": "Show product type", "default": true },
+    { "type": "checkbox", "id": "show_vendor", "label": "Show brand", "default": true },
+    { "type": "header", "content": "Price" },
+    {
+      "type": "select",
+      "id": "badge_type",
+      "label": "Sale badge",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "label", "label": "Sale" },
+        { "value": "percent", "label": "Percent (-20%)" },
+        { "value": "amount", "label": "Amount saved" },
+        { "value": "label_percent", "label": "Sale + percent" }
+      ],
+      "default": "percent"
+    },
+    { "type": "color", "id": "sale_color", "label": "Sale color", "default": "#94640f" },
+    { "type": "header", "content": "Stock" },
+    { "type": "checkbox", "id": "show_stock_status", "label": "Show stock status", "default": false },
+    {
+      "type": "number",
+      "id": "low_stock_threshold",
+      "label": "Low stock warning at",
+      "info": "Shows 'Only X left' at or below this quantity. 0 turns it off.",
+      "default": 0
+    }
+  ],
+  "presets": [{ "name": "AV Product info" }]
+}
+{% endschema %}

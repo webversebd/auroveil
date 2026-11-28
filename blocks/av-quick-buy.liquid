@@ -26,8 +26,17 @@
   endcapture
 -%}
 
+{%- if s.hide_accelerated_checkout -%}
+  <style>
+    .shopify-section:has(#av-qb-{{ block.id }}) .accelerated-checkout-block {
+      display: none;
+    }
+  </style>
+{%- endif -%}
+
 {%- if s.show_buy_now or show_whatsapp or s.delivery_text != blank -%}
   <av-quick-buy
+    id="av-qb-{{ block.id }}"
     class="av-qb"
     style="--av-qb-wa: {{ s.whatsapp_color }}; --av-qb-buy: {{ s.buy_color }};"
     data-cart-add-url="{{ routes.cart_add_url }}.js"
@@ -37,10 +46,21 @@
   >
     {%- if s.show_buy_now or show_whatsapp -%}
       <div class="av-qb__row">
+        {%- if show_whatsapp -%}
+          <a
+            class="av-qb__btn av-qb__btn--wa av-qb__btn--{{ s.whatsapp_style }}"
+            href="https://wa.me/{{ wa_number }}?text={{ wa_text | strip | url_encode }}"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.42Z"/></svg>
+            <span>{{ s.whatsapp_label | escape }}</span>
+          </a>
+        {%- endif -%}
         {%- if s.show_buy_now -%}
           <button
             type="button"
-            class="av-qb__btn av-qb__btn--buy"
+            class="av-qb__btn av-qb__btn--buy av-qb__btn--{{ s.buy_style }}"
             data-av-qb-buy
             {% unless product.available %}
               disabled
@@ -49,17 +69,6 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
             <span>{{ s.buy_now_label | escape }}</span>
           </button>
-        {%- endif -%}
-        {%- if show_whatsapp -%}
-          <a
-            class="av-qb__btn av-qb__btn--wa"
-            href="https://wa.me/{{ wa_number }}?text={{ wa_text | strip | url_encode }}"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.42Z"/></svg>
-            <span>{{ s.whatsapp_label | escape }}</span>
-          </a>
         {%- endif -%}
       </div>
     {%- endif -%}
@@ -133,10 +142,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
-    min-height: 48px;
-    padding: 0 16px;
+    min-height: var(--height-buy-buttons, 56px);
+    padding: 0 18px;
     border-radius: 999px;
     font: inherit;
     font-size: 0.9375rem;
@@ -154,15 +163,39 @@
   }
 
   .av-qb__btn--buy {
-    border: 1.5px solid var(--av-qb-buy, currentColor);
-    background: transparent;
-    color: var(--av-qb-buy, currentColor);
+    --btn-c: var(--av-qb-buy, #eaa63c);
   }
 
   .av-qb__btn--wa {
+    --btn-c: var(--av-qb-wa, #3d7d5c);
+  }
+
+  .av-qb__btn {
+    --btn-t: #ffffff;
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .av-qb__btn {
+      --btn-t: oklch(from var(--btn-c) clamp(0, (0.68 - l) * 1000, 1) 0 0);
+    }
+  }
+
+  .av-qb__btn--solid {
+    border: 1.5px solid var(--btn-c);
+    background: var(--btn-c);
+    color: var(--btn-t);
+  }
+
+  .av-qb__btn--outline {
+    border: 1.5px solid var(--btn-c);
+    background: transparent;
+    color: var(--btn-c);
+  }
+
+  .av-qb__btn--soft {
     border: 1.5px solid transparent;
-    background: color-mix(in srgb, var(--av-qb-wa, #3d7d5c) 14%, transparent);
-    color: var(--av-qb-wa, #3d7d5c);
+    background: color-mix(in srgb, var(--btn-c) 14%, transparent);
+    color: var(--btn-c);
   }
 
   .av-qb__btn:disabled {
@@ -176,13 +209,26 @@
   }
 
   @media (hover: hover) {
-    .av-qb__btn--buy:not(:disabled):hover {
-      background: var(--av-qb-buy, currentColor);
-      color: #ffffff;
+    .av-qb__btn--solid:not(:disabled):hover {
+      background: color-mix(in srgb, var(--btn-c) 84%, #000000);
+      border-color: color-mix(in srgb, var(--btn-c) 84%, #000000);
     }
 
-    .av-qb__btn--wa:hover {
-      background: color-mix(in srgb, var(--av-qb-wa, #3d7d5c) 22%, transparent);
+    .av-qb__btn--outline:not(:disabled):hover {
+      background: var(--btn-c);
+      color: var(--btn-t);
+    }
+
+    .av-qb__btn--soft:not(:disabled):hover {
+      background: color-mix(in srgb, var(--btn-c) 24%, transparent);
+    }
+  }
+
+  @media (max-width: 389px) {
+    .av-qb__btn {
+      gap: 8px;
+      padding: 0 12px;
+      font-size: 0.875rem;
     }
   }
 
@@ -213,12 +259,15 @@
     { "type": "header", "content": "Buy now" },
     { "type": "checkbox", "id": "show_buy_now", "label": "Show Buy now", "default": true },
     { "type": "text", "id": "buy_now_label", "label": "Label", "default": "Buy now" },
-    { "type": "color", "id": "buy_color", "label": "Color", "default": "#2f3524" },
+    { "type": "select", "id": "buy_style", "label": "Style", "options": [{ "value": "solid", "label": "Solid" }, { "value": "outline", "label": "Outline" }, { "value": "soft", "label": "Soft" }], "default": "solid" },
+    { "type": "color", "id": "buy_color", "label": "Color", "default": "#eaa63c" },
+    { "type": "checkbox", "id": "hide_accelerated_checkout", "label": "Hide Shopify Buy it now button", "info": "Avoids two Buy now buttons when this one is shown.", "default": true },
     { "type": "header", "content": "WhatsApp order" },
     { "type": "checkbox", "id": "show_whatsapp", "label": "Show WhatsApp", "default": true },
     { "type": "text", "id": "whatsapp_number", "label": "WhatsApp number", "info": "Country code and number, digits only. Example: 8801XXXXXXXXX" },
     { "type": "text", "id": "whatsapp_label", "label": "Label", "default": "WhatsApp" },
     { "type": "text", "id": "whatsapp_message", "label": "Message", "default": "Hi, I would like to order this product:" },
+    { "type": "select", "id": "whatsapp_style", "label": "Style", "options": [{ "value": "solid", "label": "Solid" }, { "value": "outline", "label": "Outline" }, { "value": "soft", "label": "Soft" }], "default": "solid" },
     { "type": "color", "id": "whatsapp_color", "label": "Color", "default": "#3d7d5c" },
     { "type": "header", "content": "Delivery" },
     { "type": "text", "id": "delivery_text", "label": "Delivery note", "info": "Leave empty to hide." }
