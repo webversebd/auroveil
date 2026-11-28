@@ -1166,6 +1166,22 @@
     display: block !important;
   }
 
+  .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list-item {
+    display: block;
+    min-width: 0;
+  }
+
+  .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list-item .checkbox {
+    width: 100%;
+    height: 100%;
+  }
+
+  @media screen and (min-width: 990px) {
+    .av-cg .collection-wrapper:has(.facets--vertical) {
+      --facets-vertical-col-width: 6;
+    }
+  }
+
   .av-cg .show-more[data-av-searching] .show-more__button {
     display: none;
   }
@@ -1331,8 +1347,8 @@
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list:not(.facets__inputs-list--swatches, .facets__inputs-list--images) {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -1355,7 +1371,7 @@
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__label {
-    width: auto;
+    width: 100%;
     min-height: 40px;
     gap: 7px;
     padding: 8px 14px;
