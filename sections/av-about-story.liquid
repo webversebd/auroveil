@@ -4,7 +4,7 @@
 -%}
 
 <section
-  class="av-as av-as--{{ s.image_side }}"
+  class="av-as av-as--{{ s.image_side }}{% if s.image == blank and request.design_mode == false %} av-as--no-media{% endif %}"
   style="
     --av-bg: {{ s.background_color | default: '#ffffff' }};
     --av-fg: {{ s.text_color | default: '#2f3524' }};
@@ -15,6 +15,7 @@
   "
 >
   <div class="av-as__inner">
+    {%- if s.image != blank or request.design_mode -%}
     <div class="av-as__media">
       <div class="av-as__frame av-as__frame--main">
         {%- if s.image != blank -%}
@@ -48,6 +49,7 @@
       {%- endif -%}
     </div>
 
+    {%- endif -%}
     <div class="av-as__content">
       {%- if s.eyebrow != blank -%}
         <p class="av-as__eyebrow">{{ s.eyebrow | escape }}</p>
@@ -240,6 +242,11 @@
 
     .av-as--right .av-as__media {
       order: 2;
+    }
+
+    .av-as--no-media .av-as__inner {
+      grid-template-columns: minmax(0, 760px);
+      justify-content: center;
     }
   }
 

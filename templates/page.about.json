@@ -76,7 +76,7 @@
       "name": "AV Page content",
       "settings": {
         "width": "wide",
-        "text_align": "justify",
+        "text_align": "left",
         "text_size": 16,
         "background_color": "#ffffff",
         "text_color": "#2f3524",
