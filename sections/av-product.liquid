@@ -536,6 +536,13 @@ Link: {{ wa_link }}
                 </div>
               {%- endif -%}
             </av-product-live>
+
+            {%- if s.delivery_text != blank -%}
+              <p class="av-product__delivery">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v9H3z"/><path d="M14 9h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>
+                <span>{{ s.delivery_text | escape }}</span>
+              </p>
+            {%- endif -%}
           </div>
 
           {%- capture extra_blocks -%}
@@ -1734,6 +1741,24 @@ Link: {{ wa_link }}
     outline-offset: 3px;
   }
 
+  .av-product__delivery {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--av-fg) 4%, transparent);
+    color: var(--av-muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .av-product__delivery svg {
+    flex: none;
+    color: var(--av-fg);
+  }
+
   .av-product__btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
@@ -2567,6 +2592,12 @@ Link: {{ wa_link }}
       "label": "Buy now color",
       "info": "Text color adjusts automatically. Suggested: deep brown #232919 to pair with a terracotta theme.",
       "default": "#232919"
+    },
+    {
+      "type": "text",
+      "id": "delivery_text",
+      "label": "Delivery note",
+      "info": "Short delivery promise shown under the buttons. Leave empty to hide."
     },
     {
       "type": "checkbox",
