@@ -216,7 +216,7 @@
 
   }
 
-  .av-pr-loader:not([data-count]:not([data-count='0'])):not(.av-pr-loader--design) {
+  .av-pr-loader:is(:not([data-count]), [data-count=''], [data-count='0']):not(.av-pr-loader--design) {
     display: none;
 
   }
