@@ -1,0 +1,1039 @@
+{%- doc -%}
+  Blog article page in the Auroveil style: hero with tags and reading time,
+  featured image, table of contents, sticky help card, share buttons,
+  tags and related articles. Comments show when the blog allows them.
+{%- enddoc -%}
+
+{%- liquid
+  assign s = section.settings
+  assign words = article.content | strip_html | split: ' ' | size
+  assign minutes = words | divided_by: 200 | plus: 1
+  assign share_url = request.origin | append: article.url
+  assign share_text = article.title | append: ' ' | append: share_url
+  assign cover_alt = article.image.alt | default: article.title
+  assign wa_number = s.whatsapp_number | replace: '+', '' | replace: ' ', '' | replace: '-', ''
+
+  assign related_count = 0
+  for a in blog.articles limit: 8
+    if a.id != article.id
+      assign related_count = related_count | plus: 1
+    endif
+  endfor
+-%}
+
+<av-article
+  class="av-art"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-hero: {{ s.hero_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-gold: {{ s.highlight_color | default: '#eaa63c' }};
+  "
+>
+  <div class="av-art__progress" aria-hidden="true"><span data-progress></span></div>
+
+  <header class="av-art__hero">
+    <div class="av-art__wrap av-art__hero-inner">
+      <nav class="av-art__crumbs" aria-label="Breadcrumb">
+        <a href="{{ routes.root_url }}">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="{{ blog.url }}">{{ blog.title | escape }}</a>
+      </nav>
+
+      {%- if article.tags.size > 0 -%}
+        <ul class="av-art__tags" role="list">
+          {%- for tag in article.tags limit: 3 -%}
+            <li><a href="{{ blog.url }}/tagged/{{ tag | handleize }}">{{ tag | escape }}</a></li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      <h1 class="av-art__title">{{ article.title | escape }}</h1>
+
+      {%- if s.show_excerpt and article.excerpt != blank -%}
+        <p class="av-art__lead">{{ article.excerpt | strip_html | truncatewords: 40 }}</p>
+      {%- endif -%}
+
+      <p class="av-art__meta">
+        {%- if s.show_author and article.author != blank -%}
+          <span class="av-art__author">
+            <span class="av-art__avatar" aria-hidden="true">{{ article.author | slice: 0 }}</span>
+            {{ article.author | escape }}
+          </span>
+        {%- endif -%}
+        <span class="av-art__meta-item">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          {{ article.published_at | time_tag: format: 'date' }}
+        </span>
+        <span class="av-art__meta-item">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          {{ minutes }} min read
+        </span>
+      </p>
+    </div>
+  </header>
+
+  {%- if article.image -%}
+    <figure class="av-art__wrap av-art__cover">
+      {{
+        article.image
+        | image_url: width: 1800
+        | image_tag: loading: 'eager', fetchpriority: 'high', sizes: '(min-width: 1200px) 1100px, 100vw', widths: '600, 900, 1200, 1800', alt: cover_alt
+      }}
+    </figure>
+  {%- endif -%}
+
+  <div class="av-art__wrap av-art__layout{% if article.image %} av-art__layout--after-cover{% endif %}">
+    <div class="av-art__main">
+      <details class="av-art__toc av-art__toc--mobile" data-toc-wrap hidden>
+        <summary>
+          <span>In this article</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ol class="av-art__toc-list" data-toc></ol>
+      </details>
+
+      <div class="av-art__content rte" data-content>
+        {{ article.content }}
+      </div>
+
+      <footer class="av-art__end">
+        {%- if article.tags.size > 0 -%}
+          <ul class="av-art__tags av-art__tags--end" role="list">
+            {%- for tag in article.tags -%}
+              <li><a href="{{ blog.url }}/tagged/{{ tag | handleize }}">#{{ tag | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+
+        <div class="av-art__share">
+          <span class="av-art__share-label">Share</span>
+          <a class="av-art__share-btn av-art__share-btn--wa" href="https://wa.me/?text={{ share_text | url_encode }}" target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.42Z"/></svg>
+          </a>
+          <a class="av-art__share-btn" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url | url_encode }}" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.25-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z"/></svg>
+          </a>
+          <button class="av-art__share-btn" type="button" data-copy="{{ share_url }}" aria-label="Copy link">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
+          </button>
+          <span class="av-art__copied" data-copied role="status"></span>
+        </div>
+
+        <a class="av-art__back" href="{{ blog.url }}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          <span>Back to {{ blog.title | escape }}</span>
+        </a>
+      </footer>
+    </div>
+
+    <aside class="av-art__aside">
+      <nav class="av-art__toc av-art__toc--desktop" data-toc-wrap hidden aria-label="In this article">
+        <p class="av-art__aside-title">In this article</p>
+        <ol class="av-art__toc-list" data-toc></ol>
+      </nav>
+
+      {%- if s.cta_heading != blank -%}
+        <div class="av-art__cta">
+          <p class="av-art__cta-eyebrow">{{ s.cta_eyebrow | escape }}</p>
+          <p class="av-art__cta-heading">{{ s.cta_heading | escape }}</p>
+          {%- if s.cta_text != blank -%}
+            <p class="av-art__cta-text">{{ s.cta_text | escape }}</p>
+          {%- endif -%}
+          <div class="av-art__cta-actions">
+            {%- if wa_number != blank -%}
+              <a class="av-art__btn av-art__btn--wa" href="https://wa.me/{{ wa_number }}?text={{ 'Hi, I read your article: ' | append: article.title | url_encode }}" target="_blank" rel="noopener noreferrer">
+                <span>Ask on WhatsApp</span>
+              </a>
+            {%- endif -%}
+            {%- if s.cta_button_label != blank -%}
+              <a class="av-art__btn av-art__btn--shop" href="{{ s.cta_button_link | default: routes.all_products_collection_url }}">
+                <span>{{ s.cta_button_label | escape }}</span>
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </aside>
+  </div>
+
+  {%- if blog.comments_enabled? -%}
+    <div class="av-art__wrap av-art__comments">
+      <h2 class="av-art__section-title">{{ 'blogs.article.comments_heading' | t: count: article.comments_count }}</h2>
+      {%- paginate article.comments by 10 -%}
+        {%- for comment in article.comments -%}
+          <div class="av-art__comment">
+            {{ comment.content }}
+            <p class="av-art__comment-meta">{{ comment.author }} · {{ comment.created_at | time_tag: format: 'date' }}</p>
+          </div>
+        {%- endfor -%}
+        {{- paginate | default_pagination -}}
+      {%- endpaginate -%}
+      {% render 'blog-comment-form', article: article, section_id: section.id %}
+    </div>
+  {%- endif -%}
+
+  {%- if s.show_related and related_count > 0 -%}
+    <section class="av-art__related">
+      <div class="av-art__wrap">
+        <div class="av-art__related-head">
+          <h2 class="av-art__section-title">Keep reading</h2>
+          <a class="av-art__viewall" href="{{ blog.url }}">View all</a>
+        </div>
+        <ul class="av-art__related-list" role="list">
+          {%- assign shown = 0 -%}
+          {%- for a in blog.articles limit: 8 -%}
+            {%- if a.id == article.id or shown >= 3 -%}{%- continue -%}{%- endif -%}
+            {%- assign shown = shown | plus: 1 -%}
+            <li>
+              <a class="av-art__card" href="{{ a.url }}">
+                <span class="av-art__card-media">
+                  {%- if a.image -%}
+                    {{ a.image | image_url: width: 700 | image_tag: loading: 'lazy', sizes: '(min-width: 990px) 33vw, 80vw', widths: '400, 700', alt: a.title }}
+                  {%- else -%}
+                    <span class="av-art__card-ph">{{ a.tags.first | default: blog.title | escape }}</span>
+                  {%- endif -%}
+                </span>
+                <span class="av-art__card-body">
+                  <span class="av-art__card-date">{{ a.published_at | date: '%d %b %Y' }}</span>
+                  <span class="av-art__card-title">{{ a.title | escape }}</span>
+                </span>
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      </div>
+    </section>
+  {%- endif -%}
+</av-article>
+
+<script type="application/ld+json">
+  {{ article | structured_data }}
+</script>
+
+<script>
+  if (!customElements.get('av-article')) {
+    customElements.define(
+      'av-article',
+      class AvArticle extends HTMLElement {
+        connectedCallback() {
+          this.content = this.querySelector('[data-content]');
+          this.bar = this.querySelector('[data-progress]');
+          this.buildToc();
+          this.onScroll = () => this.updateProgress();
+          window.addEventListener('scroll', this.onScroll, { passive: true });
+          this.updateProgress();
+
+          const copy = this.querySelector('[data-copy]');
+          copy?.addEventListener('click', async () => {
+            const status = this.querySelector('[data-copied]');
+            try {
+              await navigator.clipboard.writeText(copy.dataset.copy);
+              if (status) status.textContent = 'Link copied';
+            } catch (error) {
+              if (status) status.textContent = copy.dataset.copy;
+            }
+            setTimeout(() => {
+              if (status) status.textContent = '';
+            }, 2500);
+          });
+        }
+
+        disconnectedCallback() {
+          window.removeEventListener('scroll', this.onScroll);
+          this.observer?.disconnect();
+        }
+
+        buildToc() {
+          const headings = [...(this.content?.querySelectorAll('h2') || [])];
+          if (headings.length < 2) return;
+
+          headings.forEach((heading, index) => {
+            if (!heading.id) {
+              const slug = heading.textContent
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+              heading.id = slug || 'section-' + (index + 1);
+            }
+          });
+
+          this.querySelectorAll('[data-toc]').forEach((list) => {
+            headings.forEach((heading) => {
+              const item = document.createElement('li');
+              const link = document.createElement('a');
+              link.href = '#' + heading.id;
+              link.textContent = heading.textContent;
+              link.dataset.target = heading.id;
+              link.addEventListener('click', () => {
+                const details = list.closest('details');
+                if (details) details.open = false;
+              });
+              item.append(link);
+              list.append(item);
+            });
+          });
+          this.querySelectorAll('[data-toc-wrap]').forEach((wrap) => wrap.removeAttribute('hidden'));
+
+          this.observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                this.querySelectorAll('[data-toc] a').forEach((link) => {
+                  link.classList.toggle('is-active', link.dataset.target === entry.target.id);
+                });
+              });
+            },
+            { rootMargin: '0px 0px -70% 0px' }
+          );
+          headings.forEach((heading) => this.observer.observe(heading));
+        }
+
+        updateProgress() {
+          if (!this.content || !this.bar) return;
+          const rect = this.content.getBoundingClientRect();
+          const total = rect.height - window.innerHeight * 0.6;
+          const done = Math.min(Math.max(-rect.top + window.innerHeight * 0.2, 0), Math.max(total, 1));
+          this.bar.style.transform = 'scaleX(' + (done / Math.max(total, 1)).toFixed(3) + ')';
+        }
+      }
+    );
+  }
+</script>
+
+{% stylesheet %}
+  .av-art {
+    display: block;
+    background: var(--av-bg);
+    color: var(--av-fg);
+  }
+
+  .av-art__wrap {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-art__progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 3px;
+    pointer-events: none;
+  }
+
+  .av-art__progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--av-accent), var(--av-gold));
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .av-art__hero {
+    background:
+      radial-gradient(60rem 22rem at 85% 0%, rgb(255 255 255 / 0.65), transparent 70%),
+      var(--av-hero);
+    padding-block: clamp(36px, 5vw, 72px) clamp(40px, 6vw, 88px);
+  }
+
+  .av-art__hero-inner {
+    display: grid;
+    justify-items: center;
+    gap: 18px;
+    max-width: 52rem;
+    text-align: center;
+  }
+
+  .av-art__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 60%, transparent);
+  }
+
+  .av-art__crumbs a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-art__tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-art__tags a {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.75);
+    color: var(--av-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .av-art__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 1.3rem + 2.6vw, 3.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-art__lead {
+    max-width: 40rem;
+    margin: 0;
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--av-fg) 74%, transparent);
+  }
+
+  .av-art__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px 22px;
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--av-fg) 68%, transparent);
+  }
+
+  .av-art__meta-item,
+  .av-art__author {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .av-art__avatar {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--av-accent);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .av-art__cover {
+    margin-block: calc(clamp(40px, 6vw, 88px) * -0.6) 0;
+  }
+
+  .av-art__cover img {
+    display: block;
+    width: 100%;
+    max-height: 560px;
+    border-radius: 24px;
+    object-fit: cover;
+    box-shadow: 0 30px 60px -40px rgb(0 0 0 / 0.45);
+  }
+
+  .av-art__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 56px;
+    padding-block: 56px 72px;
+  }
+
+  .av-art__main {
+    min-width: 0;
+    max-width: 46rem;
+  }
+
+  .av-art__content {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+    color: color-mix(in srgb, var(--av-fg) 90%, transparent);
+  }
+
+  .av-art__content > :first-child {
+    margin-top: 0;
+  }
+
+  .av-art__content > p:first-of-type {
+    font-size: 1.1875rem;
+    line-height: 1.75;
+    color: var(--av-fg);
+  }
+
+  .av-art__content p {
+    margin: 0 0 1.25em;
+  }
+
+  .av-art__content h2 {
+    margin: 2.2em 0 0.7em;
+    padding-top: 0.2em;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--av-fg);
+    scroll-margin-top: 120px;
+  }
+
+  .av-art__content h3 {
+    margin: 1.8em 0 0.6em;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--av-fg);
+  }
+
+  .av-art__content a {
+    color: var(--av-accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--av-gold) 70%, transparent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s ease;
+  }
+
+  .av-art__content ul,
+  .av-art__content ol {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 1.5em;
+    padding: 22px 24px;
+    border-radius: 18px;
+    background: var(--av-hero);
+    list-style: none;
+  }
+
+  .av-art__content ul li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  .av-art__content ul li::before {
+    content: '';
+    position: absolute;
+    top: 0.62em;
+    left: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--av-gold);
+  }
+
+  .av-art__content ol {
+    counter-reset: av-ol;
+  }
+
+  .av-art__content ol li {
+    position: relative;
+    padding-left: 34px;
+    counter-increment: av-ol;
+  }
+
+  .av-art__content ol li::before {
+    content: counter(av-ol);
+    position: absolute;
+    top: 0.15em;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--av-accent);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .av-art__content blockquote {
+    margin: 2em 0;
+    padding: 4px 0 4px 22px;
+    border-left: 3px solid var(--av-gold);
+    font-size: 1.25rem;
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  .av-art__content img {
+    height: auto;
+    border-radius: 18px;
+  }
+
+  .av-art__content strong {
+    color: var(--av-fg);
+  }
+
+  .av-art__toc-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: av-toc;
+  }
+
+  .av-art__toc-list a {
+    display: block;
+    padding: 8px 12px;
+    border-left: 2px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    text-decoration: none;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .av-art__toc-list a.is-active {
+    border-left-color: var(--av-accent);
+    background: color-mix(in srgb, var(--av-accent) 7%, transparent);
+    color: var(--av-fg);
+    font-weight: 600;
+  }
+
+  .av-art__toc--mobile {
+    display: none;
+  }
+
+  .av-art__aside {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: sticky;
+    top: 120px;
+    align-self: start;
+  }
+
+  .av-art__aside-title {
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-art__cta {
+    padding: 24px;
+    border-radius: 22px;
+    background: var(--av-accent);
+    color: #ffffff;
+  }
+
+  .av-art__cta-eyebrow {
+    margin: 0 0 8px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-gold);
+  }
+
+  .av-art__cta-heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-size: 1.3125rem;
+    line-height: 1.3;
+  }
+
+  .av-art__cta-text {
+    margin: 10px 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: rgb(255 255 255 / 0.8);
+  }
+
+  .av-art__cta-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .av-art__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+  }
+
+  .av-art__btn--wa {
+    background: var(--av-gold);
+    color: #2f3524;
+  }
+
+  .av-art__btn--shop {
+    border: 1px solid rgb(255 255 255 / 0.5);
+    color: #ffffff;
+  }
+
+  .av-art__end {
+    display: grid;
+    gap: 24px;
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+  }
+
+  .av-art__tags--end {
+    justify-content: flex-start;
+  }
+
+  .av-art__tags--end a {
+    background: color-mix(in srgb, var(--av-accent) 8%, transparent);
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  .av-art__share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .av-art__share-label {
+    margin-right: 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .av-art__share-btn {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 16%, transparent);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--av-fg);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .av-art__share-btn--wa {
+    border-color: transparent;
+    background: #3d7d5c;
+    color: #ffffff;
+  }
+
+  .av-art__copied {
+    font-size: 0.8125rem;
+    color: var(--av-accent);
+  }
+
+  .av-art__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+    color: var(--av-accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .av-art__section-title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: var(--av-fs-section, 2rem);
+    line-height: 1.1;
+  }
+
+  .av-art__comments {
+    display: grid;
+    gap: 24px;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-bottom: 64px;
+  }
+
+  .av-art__comment {
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--av-hero);
+  }
+
+  .av-art__comment-meta {
+    margin: 10px 0 0;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-art__related {
+    padding-block: 64px;
+    background: var(--av-hero);
+  }
+
+  .av-art__related-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .av-art__viewall {
+    padding: 10px 18px;
+    border: 1px solid var(--av-fg);
+    border-radius: 999px;
+    color: var(--av-fg);
+    font-size: 0.875rem;
+    text-decoration: none;
+  }
+
+  .av-art__related-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-art__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #ffffff;
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  .av-art__card-media {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--av-accent) 10%, var(--av-hero));
+  }
+
+  .av-art__card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-art__card-ph {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--av-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .av-art__card-body {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px 20px;
+  }
+
+  .av-art__card-date {
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 60%, transparent);
+  }
+
+  .av-art__card-title {
+    font-family: var(--font-heading--family);
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+
+  .av-art a:focus-visible,
+  .av-art button:focus-visible,
+  .av-art summary:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-art__tags a:hover {
+      background: var(--av-accent);
+      color: #ffffff;
+    }
+
+    .av-art__content a:hover {
+      text-decoration-color: var(--av-accent);
+    }
+
+    .av-art__toc-list a:hover {
+      color: var(--av-fg);
+    }
+
+    .av-art__btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .av-art__btn--shop:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+
+    .av-art__share-btn:not(.av-art__share-btn--wa):hover {
+      border-color: var(--av-fg);
+      background: var(--av-fg);
+      color: #ffffff;
+    }
+
+    .av-art__card:hover {
+      box-shadow: 0 18px 40px -26px rgb(0 0 0 / 0.4);
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (max-width: 989px) {
+    .av-art__layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 40px;
+      padding-block: 36px 56px;
+    }
+
+    .av-art__main {
+      max-width: none;
+    }
+
+    .av-art__aside {
+      position: static;
+    }
+
+    .av-art__toc--desktop {
+      display: none;
+    }
+
+    .av-art__toc--mobile:not([hidden]) {
+      display: block;
+      margin-bottom: 28px;
+      border: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+      border-radius: 16px;
+      background: var(--av-bg);
+    }
+
+    .av-art__toc--mobile summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .av-art__toc--mobile summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .av-art__toc--mobile svg {
+      transition: transform 0.2s ease;
+    }
+
+    .av-art__toc--mobile[open] svg {
+      transform: rotate(180deg);
+    }
+
+    .av-art__toc--mobile .av-art__toc-list {
+      padding: 0 12px 14px;
+    }
+
+    .av-art__related-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-art__content {
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+
+    .av-art__content > p:first-of-type {
+      font-size: 1.0625rem;
+    }
+
+    .av-art__content ul,
+    .av-art__content ol {
+      padding: 18px 16px;
+    }
+
+    .av-art__cover img {
+      border-radius: 18px;
+    }
+
+    .av-art__related {
+      padding-block: 44px;
+    }
+
+    .av-art__related-list {
+      display: flex;
+      gap: 14px;
+      margin-inline: calc(var(--page-margin, 20px) * -1);
+      padding-inline: var(--page-margin, 20px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .av-art__related-list > li {
+      flex: 0 0 78%;
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-art *,
+    .av-art *::before {
+      transition: none !important;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Article",
+  "class": "av-art-section",
+  "settings": [
+    { "type": "checkbox", "id": "show_excerpt", "label": "Show excerpt under title", "default": true },
+    { "type": "checkbox", "id": "show_author", "label": "Show author", "default": false },
+    { "type": "checkbox", "id": "show_related", "label": "Show related articles", "default": true },
+    { "type": "header", "content": "Help card" },
+    { "type": "text", "id": "cta_eyebrow", "label": "Eyebrow", "default": "Need help?" },
+    { "type": "text", "id": "cta_heading", "label": "Heading", "default": "Not sure which product suits your skin?" },
+    { "type": "text", "id": "cta_text", "label": "Text", "default": "Send us a message and we will help you choose." },
+    { "type": "text", "id": "whatsapp_number", "label": "WhatsApp number", "info": "Country code and number, digits only." },
+    { "type": "text", "id": "cta_button_label", "label": "Button label", "default": "Shop skin care" },
+    { "type": "url", "id": "cta_button_link", "label": "Button link" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "hero_color", "label": "Hero and boxes", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "color", "id": "highlight_color", "label": "Highlight", "default": "#eaa63c" }
+  ]
+}
+{% endschema %}
