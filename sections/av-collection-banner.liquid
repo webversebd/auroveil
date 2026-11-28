@@ -39,7 +39,13 @@
       <h1 class="av-cb__title">{{ collection.title | escape }}</h1>
 
       {%- if s.show_description and collection.description != blank -%}
-        <div class="av-cb__text">{{ collection.description }}</div>
+        {%- if layout == 'centered' -%}
+          <div class="av-cb__text">
+            {{- collection.description | replace: '<br />', ' ' | replace: '<br/>', ' ' | replace: '<br>', ' ' -}}
+          </div>
+        {%- else -%}
+          <div class="av-cb__text">{{ collection.description }}</div>
+        {%- endif -%}
       {%- endif -%}
 
       {%- if s.show_count -%}

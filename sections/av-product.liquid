@@ -1486,6 +1486,22 @@ Link: {{ wa_link }}
     color: var(--av-fg);
   }
 
+  @media (max-width: 749px) {
+    .av-product__meta {
+      gap: 6px;
+    }
+
+    .av-product__meta-item + .av-product__meta-item::before {
+      display: none;
+    }
+
+    .av-product__meta-item {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--av-fg) 6%, transparent);
+    }
+  }
+
   .av-product__meta-link {
     color: inherit;
     text-decoration: none;

@@ -39,7 +39,7 @@
             endif
           -%}
           <li class="av-gl__item av-gl__item--{{ b.size }}" {{ block.shopify_attributes }}>
-            <{{ tag }} class="av-gl__tile" {% if b.link != blank %}href="{{ b.link }}"{% endif %}>
+            <{{ tag }} class="av-gl__tile{% if b.caption != blank %} av-gl__tile--captioned{% endif %}" {% if b.link != blank %}href="{{ b.link }}"{% endif %}>
               {%- if b.image != blank -%}
                 {{
                   b.image
@@ -255,6 +255,10 @@
     .av-gl__overlay {
       justify-content: flex-end;
       opacity: 1;
+      background: none;
+    }
+
+    .av-gl__tile--captioned .av-gl__overlay {
       background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%);
     }
 

@@ -349,7 +349,7 @@
         "media_position": "left",
         "gap": 56,
         "sticky_details": true,
-        "enable_sticky_add_to_cart": false,
+        "enable_sticky_add_to_cart": true,
         "image_ratio": "1 / 1",
         "image_radius": 24,
         "show_arrows": true,
