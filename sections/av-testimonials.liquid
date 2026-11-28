@@ -1,0 +1,523 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  class="av-tm av-tm--{{ s.card_style }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-star: {{ s.star_color | default: '#e0a526' }};
+    --av-radius: {{ s.card_radius }}px;
+    --av-cols: {{ s.columns_desktop }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <av-tm
+    class="av-tm__inner"
+    {% if s.autoplay %}
+      data-autoplay="true"
+      data-interval="{{ s.autoplay_speed | times: 1000 }}"
+    {% endif %}
+  >
+    <header class="av-tm__header">
+      <div class="av-tm__titles">
+        {%- if s.eyebrow != blank -%}
+          <p class="av-tm__eyebrow">{{ s.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if s.heading != blank -%}
+          <h2 class="av-tm__heading">{{ s.heading | escape }}</h2>
+        {%- endif -%}
+      </div>
+
+      {%- if s.rating_value != blank -%}
+        <div class="av-tm__summary">
+          <span class="av-tm__summary-value">{{ s.rating_value | escape }}</span>
+          <div>
+            <span class="av-tm__stars" aria-hidden="true">
+              {%- for i in (1..5) -%}
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+              {%- endfor -%}
+            </span>
+            <span class="av-tm__summary-label">{{ s.rating_label | escape }}</span>
+          </div>
+        </div>
+      {%- endif -%}
+    </header>
+
+    <div class="av-tm__stage">
+      <ul class="av-tm__track" data-track>
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign b = block.settings
+            assign rating = b.rating | at_most: 5 | at_least: 1
+          -%}
+          <li class="av-tm__card" {{ block.shopify_attributes }}>
+            <svg class="av-tm__quote" viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true"><path d="M9.5 5C5.9 6.2 3.5 9.3 3.5 13.2V19h6.2v-6.2H6.6c0-2.4 1.2-4.2 3.5-5.2zm10 0c-3.6 1.2-6 4.3-6 8.2V19h6.2v-6.2h-3.1c0-2.4 1.2-4.2 3.5-5.2z"/></svg>
+
+            <span class="av-tm__stars" role="img" aria-label="{{ rating }} / 5">
+              {%- for i in (1..5) -%}
+                <svg class="{% if i > rating %}is-off{% endif %}" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>
+              {%- endfor -%}
+            </span>
+
+            <blockquote class="av-tm__text">{{ b.quote | escape }}</blockquote>
+
+            <footer class="av-tm__author">
+              <span class="av-tm__avatar">
+                {%- if b.avatar != blank -%}
+                  {{
+                    b.avatar
+                    | image_url: width: 160
+                    | image_tag: loading: 'lazy', widths: '80, 120, 160', sizes: '48px', class: 'av-tm__avatar-img', alt: b.name
+                  }}
+                {%- else -%}
+                  <span class="av-tm__initial" aria-hidden="true">{{ b.name | slice: 0 | upcase }}</span>
+                {%- endif -%}
+              </span>
+              <span class="av-tm__who">
+                <span class="av-tm__name">{{ b.name | escape }}</span>
+                {%- if b.location != blank -%}
+                  <span class="av-tm__place">{{ b.location | escape }}</span>
+                {%- endif -%}
+              </span>
+              {%- if b.verified -%}
+                <span class="av-tm__verified">{{ s.verified_label | escape }}</span>
+              {%- endif -%}
+            </footer>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+
+    <div class="av-tm__controls">
+      <button class="av-tm__arrow" type="button" data-dir="-1" aria-label="Previous">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="av-tm__arrow" type="button" data-dir="1" aria-label="Next">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </av-tm>
+</section>
+
+{% style %}
+  .av-tm {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-tm {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-tm__inner {
+    position: relative;
+    display: block;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-tm__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+
+  .av-tm__eyebrow {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-tm__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-tm__summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .av-tm__summary-value {
+    font-family: var(--font-heading--family);
+    font-size: 3rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .av-tm__summary-label {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  .av-tm__stars {
+    display: inline-flex;
+    gap: 2px;
+    color: var(--av-star);
+  }
+
+  .av-tm__stars .is-off {
+    opacity: 0.25;
+  }
+
+  .av-tm__track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 86%;
+    gap: 16px;
+    margin: 0;
+    padding: 4px 0 24px;
+    overflow-x: auto;
+    list-style: none;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .av-tm__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .av-tm__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    border-radius: var(--av-radius);
+    background: #ffffff;
+    scroll-snap-align: start;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .av-tm--outline .av-tm__card {
+    border: 1px solid color-mix(in srgb, var(--av-fg) 14%, transparent);
+    background: transparent;
+  }
+
+  .av-tm__quote {
+    position: absolute;
+    inset-block-start: 24px;
+    inset-inline-end: 24px;
+    color: color-mix(in srgb, var(--av-accent) 22%, transparent);
+  }
+
+  .av-tm__text {
+    flex: 1;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--av-fg) 86%, transparent);
+  }
+
+  .av-tm__author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid color-mix(in srgb, var(--av-fg) 10%, transparent);
+  }
+
+  .av-tm__avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--av-accent) 16%, transparent);
+    color: var(--av-accent);
+  }
+
+  .av-tm__avatar-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-tm__initial {
+    font-family: var(--font-heading--family);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .av-tm__who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .av-tm__name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .av-tm__place {
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-tm__verified {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--av-accent) 12%, transparent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--av-accent);
+  }
+
+  .av-tm__controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .av-tm__arrow {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 20%, transparent);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--av-fg);
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+  }
+
+  .av-tm__arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .av-tm__arrow:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-tm__card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 28px 50px -30px rgb(0 0 0 / 0.35);
+    }
+
+    .av-tm__arrow:not(:disabled):hover {
+      background: var(--av-fg);
+      border-color: var(--av-fg);
+      color: var(--av-bg);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-tm__track {
+      grid-auto-columns: calc((100% - 16px) / 2);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-tm__track {
+      grid-auto-columns: calc((100% - (var(--av-cols) - 1) * 20px) / var(--av-cols));
+      gap: 20px;
+    }
+  }
+{% endstyle %}
+
+<script>
+  if (!customElements.get('av-tm')) {
+    customElements.define(
+      'av-tm',
+      class AvTm extends HTMLElement {
+        connectedCallback() {
+          this.track = this.querySelector('[data-track]');
+          if (!this.track) return;
+
+          this.buttons = this.querySelectorAll('[data-dir]');
+          this.abort = new AbortController();
+          const { signal } = this.abort;
+
+          this.buttons.forEach((button) => {
+            button.addEventListener('click', () => this.move(Number(button.dataset.dir)), { signal });
+          });
+          this.track.addEventListener('scroll', () => this.update(), { passive: true, signal });
+          window.addEventListener('resize', () => this.update(), { passive: true, signal });
+          this.update();
+          this.setupAutoplay(signal);
+        }
+
+        disconnectedCallback() {
+          this.abort?.abort();
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+
+        move(direction) {
+          const card = this.track.firstElementChild;
+          if (!card) return;
+          const gap = parseFloat(getComputedStyle(this.track).columnGap) || 0;
+          this.track.scrollBy({ left: direction * (card.getBoundingClientRect().width + gap), behavior: 'smooth' });
+        }
+
+        update() {
+          const { scrollLeft, scrollWidth, clientWidth } = this.track;
+          const max = scrollWidth - clientWidth - 1;
+          this.buttons.forEach((button) => {
+            button.disabled = Number(button.dataset.dir) < 0 ? scrollLeft <= 1 : scrollLeft >= max;
+          });
+        }
+
+        advance() {
+          const { scrollLeft, scrollWidth, clientWidth } = this.track;
+          if (scrollLeft >= scrollWidth - clientWidth - 1) {
+            this.track.scrollTo({ left: 0, behavior: 'smooth' });
+          } else {
+            this.move(1);
+          }
+        }
+
+        setupAutoplay(signal) {
+          if (this.dataset.autoplay !== 'true') return;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+          const delay = Number(this.dataset.interval) || 5000;
+          const blockers = new Set(['offscreen']);
+          const sync = () => {
+            clearInterval(this.timer);
+            this.timer = blockers.size ? null : setInterval(() => this.advance(), delay);
+          };
+          const block = (key) => () => {
+            blockers.add(key);
+            sync();
+          };
+          const release = (key) => () => {
+            blockers.delete(key);
+            sync();
+          };
+
+          this.addEventListener('pointerenter', block('hover'), { signal });
+          this.addEventListener('pointerleave', release('hover'), { signal });
+          this.addEventListener('focusin', block('focus'), { signal });
+          this.addEventListener('focusout', release('focus'), { signal });
+          this.track.addEventListener('touchstart', block('touch'), { passive: true, signal });
+          this.track.addEventListener('touchend', release('touch'), { passive: true, signal });
+
+          const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) release('offscreen')();
+            else block('offscreen')();
+          });
+          observer.observe(this);
+          signal.addEventListener('abort', () => observer.disconnect());
+        }
+      }
+    );
+  }
+</script>
+
+{% schema %}
+{
+  "name": "AV Testimonials",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Heading" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Kind words" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Loved by skin across Bangladesh" },
+    { "type": "text", "id": "rating_value", "label": "Overall rating", "default": "4.9" },
+    { "type": "text", "id": "rating_label", "label": "Rating label", "default": "Based on 1,200+ reviews" },
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "card_style",
+      "label": "Card style",
+      "options": [
+        { "value": "solid", "label": "Solid" },
+        { "value": "outline", "label": "Outline" }
+      ],
+      "default": "solid"
+    },
+    { "type": "range", "id": "columns_desktop", "label": "Columns on desktop", "min": 2, "max": 4, "step": 1, "default": 3 },
+    { "type": "range", "id": "card_radius", "label": "Card corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 20 },
+    { "type": "checkbox", "id": "autoplay", "label": "Autoplay", "default": false },
+    {
+      "type": "range",
+      "id": "autoplay_speed",
+      "label": "Change slides every",
+      "min": 3,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "default": 5,
+      "visible_if": "{{ section.settings.autoplay }}"
+    },
+    { "type": "text", "id": "verified_label", "label": "Verified label", "default": "Verified buyer" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "color", "id": "star_color", "label": "Stars", "default": "#e0a526" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        { "type": "textarea", "id": "quote", "label": "Review", "default": "The products arrived beautifully packed and my skin feels softer within two weeks. My routine finally feels complete." },
+        { "type": "range", "id": "rating", "label": "Rating", "min": 1, "max": 5, "step": 1, "default": 5 },
+        { "type": "text", "id": "name", "label": "Name", "default": "Customer name" },
+        { "type": "text", "id": "location", "label": "Location", "default": "Dhaka" },
+        { "type": "image_picker", "id": "avatar", "label": "Photo" },
+        { "type": "checkbox", "id": "verified", "label": "Show verified label", "default": true }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Testimonials",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "review", "settings": { "name": "Nusrat Jahan", "location": "Dhaka" } },
+        { "type": "review", "settings": { "quote": "Quality is far beyond what I expected at this price. Delivery was quick and the team was so helpful.", "name": "Tanvir Ahmed", "location": "Chattogram" } },
+        { "type": "review", "settings": { "quote": "The serum and moisturiser set transformed my morning routine. Already planning my next order.", "name": "Farhana Islam", "location": "Sylhet" } },
+        { "type": "review", "settings": { "quote": "Gentle, lightweight and exactly like the photos. Highly recommended for anyone building a simple routine.", "name": "Rafiq Hasan", "location": "Rajshahi" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

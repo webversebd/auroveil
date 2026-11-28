@@ -1,0 +1,12 @@
+{% case style %}
+  {% when 'chevron' %}
+    <span aria-hidden="true">›</span>
+  {% when 'arrow' %}
+    <span aria-hidden="true">→</span>
+  {% when 'dot' %}
+    <span aria-hidden="true">•</span>
+  {% when 'pipe' %}
+    <span aria-hidden="true">|</span>
+  {% else %}
+    <span aria-hidden="true">/</span>
+{% endcase %}

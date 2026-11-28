@@ -1,0 +1,173 @@
+{%- liquid
+  assign s = block.settings
+  assign cols = s.columns
+  if cols != '2'
+    assign cols = '4'
+  endif
+-%}
+
+{%- capture items -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- if items != blank or request.design_mode -%}
+  <ul
+    class="av-highlights av-highlights--{{ s.style }} av-highlights--c{{ cols }}"
+    style="
+      --hl-cols: {{ cols }};
+      {%- if s.accent_color != blank %}--hl-accent: {{ s.accent_color }};{% endif %}
+    "
+    {{ block.shopify_attributes }}
+  >
+    {%- if items != blank -%}
+      {{ items }}
+    {%- else -%}
+      <li class="av-highlights__empty">Add a AV Highlight block inside this block.</li>
+    {%- endif -%}
+  </ul>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-highlights {
+    --hl-fg: var(--av-fg, var(--color-foreground, #2f3524));
+    --hl-line: var(--av-line, color-mix(in srgb, var(--hl-fg) 12%, transparent));
+    --hl-tint: var(--hl-accent, var(--av-accent, var(--color-primary-button-background, var(--hl-fg))));
+    display: grid;
+    grid-template-columns: repeat(var(--hl-cols, 4), minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--hl-fg);
+  }
+
+  .av-highlights__empty {
+    grid-column: 1 / -1;
+    padding: 14px;
+    border: 1px dashed var(--hl-line);
+    border-radius: 14px;
+    font-size: 0.875rem;
+    opacity: 0.7;
+  }
+
+  .av-highlight {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--hl-fg) 82%, transparent);
+  }
+
+  .av-highlights--cards .av-highlight {
+    padding: 14px 16px;
+    border: 1px solid var(--hl-line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--hl-fg) 3%, transparent);
+  }
+
+  .av-highlights--list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .av-highlights--c4:not(.av-highlights--list) .av-highlight {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .av-highlights--c4:not(.av-highlights--list) .av-highlight__text {
+    justify-items: center;
+  }
+
+  .av-highlight__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hl-tint) 14%, transparent);
+    color: var(--hl-tint);
+  }
+
+  .av-highlight__icon:empty {
+    display: none;
+  }
+
+  .av-highlight__img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+
+  .av-highlight__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .av-highlight__title {
+    font-weight: 600;
+    color: var(--hl-fg);
+  }
+
+  @media (max-width: 749px) {
+    .av-highlights:not(.av-highlights--list) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .av-highlights--c4:not(.av-highlights--list) .av-highlight {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 10px;
+      text-align: start;
+    }
+
+    .av-highlights--c4:not(.av-highlights--list) .av-highlight__text {
+      justify-items: start;
+    }
+
+    .av-highlights--cards .av-highlight {
+      padding: 12px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Highlights",
+  "tag": null,
+  "settings": [
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "options": [
+        { "value": "cards", "label": "Cards" },
+        { "value": "plain", "label": "Plain" },
+        { "value": "list", "label": "Stacked list" }
+      ],
+      "default": "cards"
+    },
+    {
+      "type": "select",
+      "id": "columns",
+      "label": "Columns",
+      "options": [
+        { "value": "4", "label": "4 on desktop" },
+        { "value": "2", "label": "2 on desktop" }
+      ],
+      "default": "4",
+      "info": "Mobile always shows 2 columns."
+    },
+    { "type": "color", "id": "accent_color", "label": "Icon color", "info": "Leave empty to follow the theme." }
+  ],
+  "blocks": [{ "type": "_av-highlight" }]
+}
+{% endschema %}

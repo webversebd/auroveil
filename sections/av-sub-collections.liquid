@@ -1,0 +1,441 @@
+{%- liquid
+  assign s = section.settings
+  assign entries = ''
+  assign sep = ''
+  assign parent = blank
+
+  if s.source != 'menu'
+    assign mf = collection.metafields[s.metafield_namespace][s.metafield_key].value
+    for c in mf
+      assign entries = entries | append: sep | append: 'c:' | append: c.handle
+      assign sep = ','
+    endfor
+  endif
+
+  assign menu = s.menu
+  if menu == blank
+    assign menu = linklists['main-menu']
+  endif
+
+  if entries == '' and s.source != 'metafield' and menu != blank
+    for l1 in menu.links
+      assign h1 = l1.url | split: '?' | first | split: '/collections/' | last | split: '/' | first
+      if parent == blank and h1 == collection.handle or parent == blank and l1.title == collection.title
+        assign parent = l1
+      endif
+      if parent == blank
+        for l2 in l1.links
+          assign h2 = l2.url | split: '?' | first | split: '/collections/' | last | split: '/' | first
+          if parent == blank and h2 == collection.handle or parent == blank and l2.title == collection.title
+            assign parent = l2
+          endif
+          if parent == blank
+            for l3 in l2.links
+              assign h3 = l3.url | split: '?' | first | split: '/collections/' | last | split: '/' | first
+              if parent == blank and h3 == collection.handle or parent == blank and l3.title == collection.title
+                assign parent = l3
+              endif
+            endfor
+          endif
+        endfor
+      endif
+    endfor
+    for link in parent.links
+      assign entries = entries | append: sep | append: 'm:' | append: forloop.index0
+      assign sep = ','
+    endfor
+  endif
+
+  assign entry_list = entries | split: ','
+-%}
+
+{%- capture tiles -%}
+  {%- for entry in entry_list -%}
+    {%- liquid
+      assign parts = entry | split: ':'
+      assign title = ''
+      assign url = ''
+      assign image = blank
+      assign count = -1
+      assign skip = false
+      assign is_product = false
+
+      if parts[0] == 'c'
+        assign item = collections[parts[1]]
+        if item == blank or item.handle == collection.handle
+          assign skip = true
+        else
+          assign title = item.title
+          assign url = item.url
+          assign count = item.products_count
+          assign image = item.image | default: item.products.first.featured_image
+        endif
+      else
+        assign idx = parts[1] | plus: 0
+        assign link = parent.links[idx]
+        assign title = link.title
+        assign url = link.url
+        assign obj = link.object
+        assign is_collection = false
+        if link.type == 'collection_link'
+          assign is_collection = true
+        elsif link.url contains '/collections/'
+          assign lh = link.url | split: '?' | first | split: '/collections/' | last | split: '/' | first
+          assign obj = collections[lh]
+          assign is_collection = true
+        endif
+
+        if is_collection
+          if obj == blank or obj.handle == collection.handle
+            assign skip = true
+          endif
+          assign count = obj.products_count
+          assign image = obj.image | default: obj.products.first.featured_image
+        elsif link.type == 'product_link'
+          assign is_product = true
+          assign image = obj.featured_image
+        endif
+      endif
+
+      if s.hide_empty and count < 1 and is_product == false
+        assign skip = true
+      endif
+    -%}
+    {%- unless skip -%}
+      <li class="av-sc__item" style="--i: {{ forloop.index0 }}">
+        <a class="av-sc__tile" href="{{ url }}">
+          <span class="av-sc__media">
+            {%- if image != blank -%}
+              {{
+                image
+                | image_url: width: 800
+                | image_tag:
+                  loading: 'lazy',
+                  widths: '240, 400, 600, 800',
+                  sizes: '(min-width: 990px) 20vw, 45vw',
+                  class: 'av-sc__img',
+                  alt: title
+              }}
+            {%- else -%}
+              {{ 'collection-1' | placeholder_svg_tag: 'av-sc__img av-sc__placeholder' }}
+            {%- endif -%}
+          </span>
+          <span class="av-sc__name">{{ title | escape }}</span>
+          {%- if s.show_count and count >= 0 -%}
+            <span class="av-sc__count">{{ count }} {% if count == 1 %}{{ s.count_label_one | escape }}{% else %}{{ s.count_label | escape }}{% endif %}</span>
+          {%- endif -%}
+        </a>
+      </li>
+    {%- endunless -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- assign tiles = tiles | strip -%}
+
+{%- if tiles != blank -%}
+<section
+  class="av-sc av-sc--{{ s.style }} av-sc--head-{{ s.heading_alignment }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.card_radius }}px;
+    --av-cols: {{ s.columns_desktop }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-sc__inner">
+    {%- if s.heading != blank -%}
+      <header class="av-sc__header">
+        {%- if s.eyebrow != blank -%}
+          <p class="av-sc__eyebrow">{{ s.eyebrow | escape }}</p>
+        {%- endif -%}
+        <h2 class="av-sc__heading">{{ s.heading | replace: '[collection]', collection.title | escape }}</h2>
+      </header>
+    {%- endif -%}
+    <ul class="av-sc__list">
+      {{ tiles }}
+    </ul>
+  </div>
+</section>
+{%- endif -%}
+
+{% style %}
+  .av-sc {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  .av-sc__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-sc__header {
+    margin-bottom: 28px;
+  }
+
+  .av-sc--head-center .av-sc__header {
+    text-align: center;
+  }
+
+  .av-sc__eyebrow {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-sc__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.625rem, 3.4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-sc__list {
+    display: flex;
+    gap: 16px;
+    margin: 0 calc(var(--page-margin, 20px) * -1);
+    padding: 0 var(--page-margin, 20px) 4px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .av-sc__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .av-sc__item {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
+
+  .av-sc__tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-sc__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-sc__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-sc__placeholder {
+    fill: color-mix(in srgb, var(--av-fg) 28%, transparent);
+  }
+
+  .av-sc__name {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+
+  .av-sc__count {
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-sc__tile:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 4px;
+  }
+
+  .av-sc--round .av-sc__item {
+    width: 112px;
+    text-align: center;
+  }
+
+  .av-sc--round .av-sc__media {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    outline: 1px solid color-mix(in srgb, var(--av-fg) 16%, transparent);
+    outline-offset: 3px;
+    transition: outline-color 0.3s ease;
+  }
+
+  .av-sc--round .av-sc__name {
+    font-size: 0.9375rem;
+    margin-top: 6px;
+  }
+
+  .av-sc--cards .av-sc__item {
+    width: 200px;
+  }
+
+  .av-sc--cards .av-sc__media {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--av-radius);
+  }
+
+  .av-sc--cards .av-sc__tile {
+    gap: 4px;
+  }
+
+  .av-sc--cards .av-sc__name {
+    margin-top: 8px;
+  }
+
+  @media (hover: hover) {
+    .av-sc__tile:hover .av-sc__img {
+      transform: scale(1.08);
+    }
+
+    .av-sc--round .av-sc__tile:hover .av-sc__media {
+      outline-color: var(--av-accent);
+    }
+
+    .av-sc__tile:hover .av-sc__name {
+      color: var(--av-accent);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-sc__list {
+      gap: 24px;
+    }
+
+    .av-sc--round .av-sc__item {
+      width: 132px;
+    }
+
+    .av-sc--cards .av-sc__item {
+      width: calc((100% - (var(--av-cols) - 1) * 24px) / var(--av-cols));
+    }
+
+    .av-sc--center .av-sc__list,
+    .av-sc--head-center .av-sc__list {
+      justify-content: center;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-sc__list {
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow-x: visible;
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-sc__item {
+      animation: av-sc-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i) * 60ms);
+    }
+  }
+
+  @keyframes av-sc-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Sub collections",
+  "tag": "div",
+  "class": "av-section",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows nothing when the current collection has no sub-collections. Nest collections under this collection in the menu (automatic), or fill the collection metafield."
+    },
+    {
+      "type": "select",
+      "id": "source",
+      "label": "Source",
+      "options": [
+        { "value": "auto", "label": "Metafield, then menu" },
+        { "value": "metafield", "label": "Metafield only" },
+        { "value": "menu", "label": "Menu only" }
+      ],
+      "default": "auto"
+    },
+    { "type": "text", "id": "metafield_namespace", "label": "Metafield namespace", "default": "custom" },
+    { "type": "text", "id": "metafield_key", "label": "Metafield key", "default": "sub_collections" },
+    { "type": "link_list", "id": "menu", "label": "Menu", "info": "Leave as Main menu to read sub-collections nested under this collection automatically.", "default": "main-menu" },
+    { "type": "checkbox", "id": "hide_empty", "label": "Hide collections without products", "default": true },
+
+    { "type": "header", "content": "Heading" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+    { "type": "text", "id": "heading", "label": "Heading", "info": "Use [collection] to insert the collection name.", "default": "Explore [collection]" },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "default": "left"
+    },
+
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "options": [
+        { "value": "round", "label": "Round images" },
+        { "value": "cards", "label": "Cards" }
+      ],
+      "default": "round"
+    },
+    { "type": "range", "id": "columns_desktop", "label": "Columns on desktop", "min": 3, "max": 6, "step": 1, "default": 5, "visible_if": "{{ section.settings.style == 'cards' }}" },
+    { "type": "range", "id": "card_radius", "label": "Card corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 18, "visible_if": "{{ section.settings.style == 'cards' }}" },
+    { "type": "checkbox", "id": "show_count", "label": "Show product count", "default": false },
+    { "type": "text", "id": "count_label", "label": "Count label (plural)", "default": "products" },
+    { "type": "text", "id": "count_label_one", "label": "Count label (singular)", "default": "product" },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 32 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 32 }
+  ],
+  "presets": [
+    {
+      "name": "AV Sub collections",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

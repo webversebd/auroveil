@@ -1,0 +1,118 @@
+{%- liquid
+  assign s = block.settings
+  assign product = closest.product
+  if request.visual_preview_mode and product == blank
+    assign product = collections.all.products.first
+  endif
+-%}
+
+{%- if product != blank -%}
+  <div
+    class="av-title av-title--{{ s.size }} av-title--{{ s.align }}"
+    {% if s.color != blank %}
+      style="--ti-color: {{ s.color }};"
+    {% endif %}
+    {{ block.shopify_attributes }}
+  >
+    <h1 class="av-title__text">{{ product.title | escape }}</h1>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-title {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  .av-title__text {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight, 600);
+    font-size: 1.75rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--ti-color, var(--av-fg, var(--color-foreground)));
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .av-title--small .av-title__text {
+    font-size: 1.25rem;
+  }
+
+  .av-title--medium .av-title__text {
+    font-size: 1.75rem;
+  }
+
+  .av-title--large .av-title__text {
+    font-size: 2.25rem;
+    line-height: 1.12;
+  }
+
+  .av-title--center {
+    text-align: center;
+  }
+
+  .av-title--right {
+    text-align: end;
+  }
+
+  .av-title--left {
+    text-align: start;
+  }
+
+  @media (max-width: 749px) {
+    .av-title--small .av-title__text {
+      font-size: 1.125rem;
+    }
+
+    .av-title--medium .av-title__text {
+      font-size: 1.5rem;
+    }
+
+    .av-title--large .av-title__text {
+      font-size: 1.875rem;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Title",
+  "tag": null,
+  "settings": [
+    {
+      "type": "select",
+      "id": "size",
+      "label": "Title size",
+      "options": [
+        { "value": "small", "label": "Small" },
+        { "value": "medium", "label": "Medium" },
+        { "value": "large", "label": "Large" }
+      ],
+      "default": "medium"
+    },
+    {
+      "type": "select",
+      "id": "align",
+      "label": "Alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "color",
+      "id": "color",
+      "label": "Text colour",
+      "info": "Leave empty to use the section text colour."
+    }
+  ],
+  "presets": [
+    { "name": "AV Title", "category": "AV Sections" }
+  ]
+}
+{% endschema %}

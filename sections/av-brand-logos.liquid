@@ -1,0 +1,839 @@
+{%- liquid
+  assign s = section.settings
+  assign blocks = section.blocks
+  assign slider = false
+  if s.layout == 'slider'
+    assign slider = true
+  endif
+
+  assign show_all = false
+  if s.see_all_label != blank and s.see_all_url != blank
+    assign show_all = true
+  endif
+
+  assign ratio = 2.2
+  case s.card_shape
+    when 'square'
+      assign ratio = 1
+    when 'landscape'
+      assign ratio = 1.6
+    when 'wide'
+      assign ratio = 2.2
+    when 'ultra'
+      assign ratio = 3
+  endcase
+
+  assign root_class = 'av-bl av-bl--' | append: s.card_style | append: ' av-bl--' | append: s.heading_align
+  if s.grayscale
+    assign root_class = root_class | append: ' av-bl--gray'
+  endif
+  if s.section_width == 'full'
+    assign root_class = root_class | append: ' av-bl--full'
+  endif
+-%}
+
+<section
+  class="{{ root_class }}"
+  style="
+    {%- if s.background_color != blank %}--bl-bg: {{ s.background_color }};{% endif %}
+    {%- if s.text_color != blank %}--bl-fg: {{ s.text_color }};{% endif %}
+    {%- if s.accent_color != blank %}--bl-accent: {{ s.accent_color }};{% endif %}
+    {%- if s.card_color != blank %}--bl-card: {{ s.card_color }};{% endif %}
+    --bl-radius: {{ s.card_radius }}px;
+    --bl-ratio: {{ ratio }};
+    --bl-logo-w: {{ s.logo_width }}%;
+    --bl-logo-h: {{ s.logo_height }}%;
+    --bl-gap: {{ s.gap }}px;
+    --bl-pt: {{ s.padding_top }}px;
+    --bl-pb: {{ s.padding_bottom }}px;
+    --bl-d: {{ s.columns_desktop }};
+    --bl-t: {{ s.columns_tablet }};
+    --bl-m: {{ s.columns_mobile }};
+  "
+>
+  <div class="av-bl__inner">
+    {%- if s.eyebrow != blank or s.heading != blank or s.subheading != blank or show_all -%}
+      <header class="av-bl__head">
+        <div class="av-bl__text">
+          {%- if s.eyebrow != blank -%}
+            <p class="av-bl__eyebrow">{{ s.eyebrow | escape }}</p>
+          {%- endif -%}
+          {%- if s.heading != blank -%}
+            <h2 class="av-bl__title">{{ s.heading | escape }}</h2>
+          {%- endif -%}
+          {%- if s.subheading != blank -%}
+            <p class="av-bl__sub">{{ s.subheading | escape }}</p>
+          {%- endif -%}
+        </div>
+        {%- if show_all -%}
+          <a class="av-bl__all" href="{{ s.see_all_url }}">
+            <span>{{ s.see_all_label | escape }}</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        {%- endif -%}
+      </header>
+    {%- endif -%}
+
+    {%- capture cards -%}
+      {%- for block in blocks -%}
+        {%- liquid
+          assign logo = block.settings.image
+          assign name = block.settings.name
+          assign label = name
+          if label == blank and logo != blank
+            assign label = logo.alt
+          endif
+          assign alt_text = label | default: ''
+        -%}
+        <li class="av-bl__cell" {{ block.shopify_attributes }}>
+          {%- if block.settings.link != blank -%}
+            <a class="av-bl__card" href="{{ block.settings.link }}" draggable="false"{% if label != blank %} aria-label="{{ label | escape }}"{% endif %}>
+          {%- else -%}
+            <div class="av-bl__card">
+          {%- endif -%}
+            <span class="av-bl__logo">
+              {%- if logo != blank -%}
+                {{
+                  logo
+                  | image_url: width: 400
+                  | image_tag:
+                    widths: '100, 150, 200, 300, 400',
+                    sizes: '(min-width: 990px) 16vw, (min-width: 750px) 24vw, 32vw',
+                    loading: 'lazy',
+                    class: 'av-bl__img',
+                    alt: alt_text,
+                    draggable: 'false'
+                }}
+              {%- else -%}
+                {{ 'logo' | placeholder_svg_tag: 'av-bl__img av-bl__img--empty' }}
+              {%- endif -%}
+            </span>
+            {%- if s.show_names and name != blank -%}
+              <span class="av-bl__name">{{ name | escape }}</span>
+            {%- endif -%}
+          {%- if block.settings.link != blank -%}</a>{%- else -%}</div>{%- endif -%}
+        </li>
+      {%- endfor -%}
+    {%- endcapture -%}
+
+    {%- if blocks.size > 0 -%}
+      {%- if slider -%}
+        <av-brand-slider
+          class="av-bl__slider"
+          data-autoplay="{{ s.autoplay }}"
+          data-interval="{{ s.autoplay_interval }}"
+          data-loop="{{ s.autoplay_loop }}"
+        >
+          {%- if s.show_arrows -%}
+            <button class="av-bl__arrow av-bl__arrow--prev" type="button" data-dir="-1" aria-label="Previous brands" hidden>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <button class="av-bl__arrow av-bl__arrow--next" type="button" data-dir="1" aria-label="Next brands" hidden>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+          {%- endif -%}
+          <ul class="av-bl__track" data-track role="list" tabindex="0" aria-label="{{ s.heading | default: 'Brands' | escape }}">
+            {{ cards }}
+          </ul>
+        </av-brand-slider>
+      {%- else -%}
+        <ul class="av-bl__grid" role="list">{{ cards }}</ul>
+      {%- endif -%}
+    {%- elsif request.design_mode -%}
+      <p class="av-bl__empty">Add Brand blocks to show logos here.</p>
+    {%- endif -%}
+  </div>
+</section>
+
+<script type="module">
+  if (!customElements.get('av-brand-slider')) {
+    class AvBrandSlider extends HTMLElement {
+      #controller = null;
+      #timer = 0;
+      #observer = null;
+      #resize = null;
+      #paused = new Set();
+      #direction = 1;
+      #moved = false;
+
+      connectedCallback() {
+        this.#controller = new AbortController();
+        const { signal } = this.#controller;
+        this.track = this.querySelector('[data-track]');
+        this.prev = this.querySelector('[data-dir="-1"]');
+        this.next = this.querySelector('[data-dir="1"]');
+        if (!this.track) return;
+
+        this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.addEventListener('click', this.#onClick, { signal });
+        this.track.addEventListener('scroll', this.#update, { signal, passive: true });
+        this.track.addEventListener('dragstart', (event) => event.preventDefault(), { signal });
+        this.track.addEventListener('keydown', this.#onKey, { signal });
+        this.#drag(signal);
+
+        this.#resize = new ResizeObserver(this.#update);
+        this.#resize.observe(this.track);
+        this.#update();
+
+        if (this.dataset.autoplay === 'true' && !this.reduce) this.#autoplay(signal);
+      }
+
+      disconnectedCallback() {
+        this.#controller?.abort();
+        this.#observer?.disconnect();
+        this.#resize?.disconnect();
+        clearInterval(this.#timer);
+      }
+
+      get #max() {
+        return this.track.scrollWidth - this.track.clientWidth - 1;
+      }
+
+      #step() {
+        const cell = this.track.firstElementChild;
+        if (!cell) return this.track.clientWidth * 0.85;
+        const gap = parseFloat(getComputedStyle(this.track).columnGap) || 0;
+        return cell.getBoundingClientRect().width + gap;
+      }
+
+      #update = () => {
+        const max = this.#max;
+        const scrollable = max > 1;
+        if (this.prev) this.prev.hidden = !scrollable || this.track.scrollLeft <= 0;
+        if (this.next) this.next.hidden = !scrollable || this.track.scrollLeft >= max;
+      };
+
+      #scroll(left) {
+        this.track.scrollTo({ left, behavior: this.reduce ? 'auto' : 'smooth' });
+      }
+
+      #onClick = (event) => {
+        const button = event.target instanceof Element ? event.target.closest('[data-dir]') : null;
+        if (!button || !this.contains(button)) return;
+        this.#scroll(this.track.scrollLeft + Number(button.dataset.dir) * this.#step());
+      };
+
+      #onKey = (event) => {
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          this.#scroll(this.track.scrollLeft + this.#step());
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          this.#scroll(this.track.scrollLeft - this.#step());
+        }
+      };
+
+      #drag(signal) {
+        let id = null;
+        let startX = 0;
+        let startLeft = 0;
+
+        this.track.addEventListener(
+          'pointerdown',
+          (event) => {
+            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+            id = event.pointerId;
+            startX = event.clientX;
+            startLeft = this.track.scrollLeft;
+            this.#moved = false;
+          },
+          { signal }
+        );
+
+        this.track.addEventListener(
+          'pointermove',
+          (event) => {
+            if (event.pointerId !== id) return;
+            const delta = event.clientX - startX;
+            if (!this.#moved) {
+              if (Math.abs(delta) < 6) return;
+              this.#moved = true;
+              this.track.classList.add('is-dragging');
+              this.track.setPointerCapture(id);
+              this.#pause('drag');
+            }
+            this.track.scrollLeft = startLeft - delta;
+          },
+          { signal }
+        );
+
+        const release = (event) => {
+          if (event.pointerId !== id) return;
+          id = null;
+          this.track.classList.remove('is-dragging');
+          this.#resume('drag');
+          if (this.#moved) setTimeout(() => (this.#moved = false), 0);
+        };
+        this.track.addEventListener('pointerup', release, { signal });
+        this.track.addEventListener('pointercancel', release, { signal });
+
+        this.track.addEventListener(
+          'click',
+          (event) => {
+            if (!this.#moved) return;
+            event.preventDefault();
+            event.stopPropagation();
+          },
+          { signal, capture: true }
+        );
+      }
+
+      #autoplay(signal) {
+        const seconds = parseFloat(this.dataset.interval);
+        this.delay = (seconds > 0 ? seconds : 3) * 1000;
+
+        this.addEventListener('mouseenter', () => this.#pause('hover'), { signal });
+        this.addEventListener('mouseleave', () => this.#resume('hover'), { signal });
+        this.addEventListener('focusin', () => this.#pause('focus'), { signal });
+        this.addEventListener(
+          'focusout',
+          () => {
+            if (!this.contains(document.activeElement)) this.#resume('focus');
+          },
+          { signal }
+        );
+        this.track.addEventListener('touchstart', () => this.#pause('touch'), { signal, passive: true });
+        this.track.addEventListener('touchend', () => this.#resume('touch'), { signal });
+        document.addEventListener(
+          'visibilitychange',
+          () => (document.hidden ? this.#pause('hidden') : this.#resume('hidden')),
+          { signal }
+        );
+
+        this.#autoplayOn = true;
+        this.#pause('offscreen');
+        this.#observer = new IntersectionObserver(([entry]) =>
+          entry.isIntersecting ? this.#resume('offscreen') : this.#pause('offscreen')
+        );
+        this.#observer.observe(this);
+      }
+
+      #autoplayOn = false;
+
+      #pause(reason) {
+        if (!this.#autoplayOn) return;
+        this.#paused.add(reason);
+        clearInterval(this.#timer);
+        this.#timer = 0;
+      }
+
+      #resume(reason) {
+        if (!this.#autoplayOn) return;
+        this.#paused.delete(reason);
+        if (!this.#paused.size && !this.#timer) this.#timer = setInterval(() => this.#advance(), this.delay);
+      }
+
+      #advance() {
+        const max = this.#max;
+        if (max <= 1) return;
+        const reverse = this.dataset.loop === 'reverse';
+        const left = this.track.scrollLeft;
+        if (this.#direction === 1 && left >= max) {
+          if (reverse) this.#direction = -1;
+          else return this.#scroll(0);
+        } else if (this.#direction === -1 && left <= 0) {
+          this.#direction = 1;
+        }
+        this.#scroll(left + this.#direction * this.#step());
+      }
+    }
+
+    customElements.define('av-brand-slider', AvBrandSlider);
+  }
+</script>
+
+{% style %}
+  .av-bl {
+    --bl-bg: transparent;
+    --bl-fg: var(--color-foreground, #2f3524);
+    --bl-accent: var(--color-primary-button-background, var(--bl-fg));
+    --bl-card: var(--color-background, #ffffff);
+    --bl-on: #ffffff;
+    --bl-line: color-mix(in srgb, var(--bl-fg) 12%, transparent);
+    --bl-muted: color-mix(in srgb, var(--bl-fg) 66%, transparent);
+    --bl-per: var(--bl-m, 3);
+    padding-block: var(--bl-pt, 40px) var(--bl-pb, 40px);
+    background: var(--bl-bg);
+    color: var(--bl-fg);
+    overflow-x: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-bl {
+      padding-block: calc(var(--bl-pt) * 0.7) calc(var(--bl-pb) * 0.7);
+    }
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .av-bl {
+      --bl-on: oklch(from var(--bl-accent) clamp(0, (0.68 - l) * 1000, 1) 0 0);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-bl {
+      --bl-per: var(--bl-t, 4);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-bl {
+      --bl-per: var(--bl-d, 6);
+    }
+  }
+
+  .av-bl__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-bl--full .av-bl__inner {
+    max-width: none;
+  }
+
+  .av-bl__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: 28px;
+  }
+
+  .av-bl--center .av-bl__head {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .av-bl__text {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .av-bl--center .av-bl__text {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .av-bl__eyebrow {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bl-accent);
+  }
+
+  .av-bl__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.75rem, 3.4vw, 2.375rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: inherit;
+  }
+
+  .av-bl__sub {
+    max-width: 38rem;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--bl-muted);
+  }
+
+  .av-bl__all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 1.5px solid color-mix(in srgb, var(--bl-accent) 45%, transparent);
+    border-radius: 999px;
+    color: var(--bl-accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .av-bl__all svg {
+    transition: translate 0.25s ease;
+  }
+
+  .av-bl__empty {
+    margin: 0;
+    padding: 24px;
+    border: 1px dashed var(--bl-line);
+    border-radius: 16px;
+    text-align: center;
+    font-size: 0.875rem;
+    opacity: 0.7;
+  }
+
+  .av-bl__cell {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-bl__card {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: var(--bl-ratio);
+    overflow: hidden;
+    border-radius: var(--bl-radius);
+    background: var(--bl-card);
+    color: inherit;
+    text-decoration: none;
+    transition: translate 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  .av-bl--outlined .av-bl__card {
+    border: 1px solid var(--bl-line);
+  }
+
+  .av-bl--shadow .av-bl__card {
+    box-shadow: 0 1px 2px rgb(40 45 25 / 0.06), 0 8px 20px rgb(40 45 25 / 0.08);
+  }
+
+  .av-bl--plain .av-bl__card {
+    background: transparent;
+  }
+
+  .av-bl__logo {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .av-bl__img {
+    position: absolute;
+    top: calc((100% - var(--bl-logo-h)) / 2);
+    left: calc((100% - var(--bl-logo-w)) / 2);
+    display: block;
+    width: var(--bl-logo-w);
+    height: var(--bl-logo-h);
+    max-width: none;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: filter 0.3s ease, opacity 0.3s ease, scale 0.3s ease;
+  }
+
+  .av-bl__img--empty {
+    opacity: 0.3;
+  }
+
+  .av-bl__name {
+    overflow: hidden;
+    padding: 0 12px 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .av-bl--gray .av-bl__img {
+    filter: grayscale(1);
+    opacity: 0.7;
+  }
+
+  a.av-bl__card:focus-visible,
+  .av-bl__all:focus-visible,
+  .av-bl__arrow:focus-visible,
+  .av-bl__track:focus-visible {
+    outline: 2px solid var(--bl-accent);
+    outline-offset: 3px;
+  }
+
+  .av-bl__slider {
+    position: relative;
+    display: block;
+  }
+
+  .av-bl__track {
+    display: flex;
+    gap: var(--bl-gap);
+    margin: -8px 0 -22px;
+    padding: 8px 1px 22px 0;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .av-bl__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .av-bl__track > .av-bl__cell {
+    flex: 0 0 calc((100% - (var(--bl-per) - 1) * var(--bl-gap)) / var(--bl-per));
+    scroll-snap-align: start;
+  }
+
+  .av-bl__track.is-dragging {
+    scroll-snap-type: none;
+    user-select: none;
+  }
+
+  .av-bl__track.is-dragging .av-bl__card {
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .av-bl__track {
+      cursor: grab;
+    }
+
+    .av-bl__track.is-dragging {
+      cursor: grabbing;
+    }
+  }
+
+  .av-bl__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--bl-line);
+    border-radius: 50%;
+    background: var(--color-background, #ffffff);
+    color: var(--bl-fg);
+    box-shadow: 0 8px 20px rgb(40 45 25 / 0.14);
+    translate: 0 -50%;
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease, scale 0.25s ease;
+  }
+
+  .av-bl__arrow[hidden] {
+    display: none;
+  }
+
+  .av-bl__arrow--prev {
+    left: -10px;
+  }
+
+  .av-bl__arrow--next {
+    right: -10px;
+  }
+
+  .av-bl__grid {
+    display: grid;
+    grid-template-columns: repeat(var(--bl-per), minmax(0, 1fr));
+    gap: var(--bl-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 749px) {
+    .av-bl__head {
+      margin-bottom: 20px;
+    }
+
+    .av-bl__arrow {
+      width: 38px;
+      height: 38px;
+    }
+
+    .av-bl__arrow--prev {
+      left: -4px;
+    }
+
+    .av-bl__arrow--next {
+      right: -4px;
+    }
+  }
+
+  @media (hover: hover) {
+    .av-bl__all:hover {
+      background: var(--bl-accent);
+      border-color: var(--bl-accent);
+      color: var(--bl-on);
+    }
+
+    .av-bl__all:hover svg {
+      translate: 3px 0;
+    }
+
+    a.av-bl__card:hover {
+      translate: 0 -3px;
+    }
+
+    .av-bl--outlined a.av-bl__card:hover {
+      border-color: var(--bl-accent);
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--bl-accent) 14%, transparent);
+    }
+
+    .av-bl--shadow a.av-bl__card:hover {
+      box-shadow: 0 2px 4px rgb(40 45 25 / 0.08), 0 14px 28px rgb(40 45 25 / 0.12);
+    }
+
+    a.av-bl__card:hover .av-bl__img {
+      scale: 1.05;
+    }
+
+    .av-bl--gray .av-bl__card:hover .av-bl__img {
+      filter: grayscale(0);
+      opacity: 1;
+    }
+
+    .av-bl__arrow:hover {
+      background: var(--bl-accent);
+      color: var(--bl-on);
+      scale: 1.06;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-bl__card,
+    .av-bl__img,
+    .av-bl__arrow,
+    .av-bl__all,
+    .av-bl__all svg {
+      transition: none;
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Brand Logos",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 30,
+  "settings": [
+    { "type": "header", "content": "Heading" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Brands" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Our partners" },
+    { "type": "textarea", "id": "subheading", "label": "Subheading" },
+    {
+      "type": "select",
+      "id": "heading_align",
+      "label": "Heading alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "default": "left"
+    },
+    { "type": "text", "id": "see_all_label", "label": "See all label", "default": "See all" },
+    { "type": "url", "id": "see_all_url", "label": "See all link", "info": "Leave empty to hide the button." },
+    { "type": "header", "content": "Card" },
+    {
+      "type": "select",
+      "id": "card_style",
+      "label": "Card style",
+      "options": [
+        { "value": "outlined", "label": "Outlined" },
+        { "value": "shadow", "label": "Soft shadow" },
+        { "value": "plain", "label": "Plain" }
+      ],
+      "default": "outlined"
+    },
+    {
+      "type": "select",
+      "id": "card_shape",
+      "label": "Card shape",
+      "options": [
+        { "value": "square", "label": "Square" },
+        { "value": "landscape", "label": "Landscape" },
+        { "value": "wide", "label": "Wide" },
+        { "value": "ultra", "label": "Ultra wide" }
+      ],
+      "default": "wide"
+    },
+    { "type": "range", "id": "card_radius", "label": "Corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 16 },
+    { "type": "range", "id": "logo_width", "label": "Logo width", "min": 30, "max": 100, "step": 5, "unit": "%", "default": 80 },
+    { "type": "range", "id": "logo_height", "label": "Logo height", "min": 30, "max": 100, "step": 5, "unit": "%", "default": 70 },
+    { "type": "checkbox", "id": "show_names", "label": "Show brand name under logo", "default": false },
+    { "type": "checkbox", "id": "grayscale", "label": "Greyscale logos, colour on hover", "default": false },
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "Section width",
+      "options": [
+        { "value": "page", "label": "Page width" },
+        { "value": "full", "label": "Full width" }
+      ],
+      "default": "page"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "slider", "label": "Slider" },
+        { "value": "grid", "label": "Grid" }
+      ],
+      "default": "slider"
+    },
+    { "type": "range", "id": "gap", "label": "Gap between cards", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 16 },
+    { "type": "range", "id": "columns_desktop", "label": "Per row, desktop", "min": 3, "max": 8, "step": 0.5, "default": 6, "info": "A half value such as 6.5 lets the next card peek in a slider." },
+    { "type": "range", "id": "columns_tablet", "label": "Per row, tablet", "min": 2, "max": 6, "step": 0.5, "default": 4 },
+    { "type": "range", "id": "columns_mobile", "label": "Per row, mobile", "min": 2, "max": 4, "step": 0.5, "default": 3 },
+    { "type": "checkbox", "id": "show_arrows", "label": "Show arrows", "default": true, "visible_if": "{{ section.settings.layout == 'slider' }}" },
+    { "type": "checkbox", "id": "autoplay", "label": "Auto slide", "info": "Pauses on hover, focus, drag and when off screen.", "default": false, "visible_if": "{{ section.settings.layout == 'slider' }}" },
+    { "type": "range", "id": "autoplay_interval", "label": "Time between slides", "min": 2, "max": 12, "step": 0.5, "unit": "s", "default": 3, "visible_if": "{{ section.settings.layout == 'slider' and section.settings.autoplay }}" },
+    {
+      "type": "select",
+      "id": "autoplay_loop",
+      "label": "At the end of the row",
+      "options": [
+        { "value": "restart", "label": "Jump back to the first" },
+        { "value": "reverse", "label": "Slide back" }
+      ],
+      "default": "restart",
+      "visible_if": "{{ section.settings.layout == 'slider' and section.settings.autoplay }}"
+    },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "info": "Leave empty to follow the theme." },
+    { "type": "color", "id": "text_color", "label": "Text", "info": "Leave empty to follow the theme." },
+    { "type": "color", "id": "card_color", "label": "Card background", "info": "Leave empty to follow the theme." },
+    { "type": "color", "id": "background_color", "label": "Section background", "info": "Leave empty for transparent." },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "brand",
+      "name": "Brand",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Logo" },
+        { "type": "text", "id": "name", "label": "Brand name", "info": "Used as the image description and link name." },
+        { "type": "url", "id": "link", "label": "Link" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Brand Logos",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" },
+        { "type": "brand" }
+      ]
+    }
+  ]
+}
+{% endschema %}

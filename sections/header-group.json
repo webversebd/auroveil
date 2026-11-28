@@ -1,0 +1,156 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "header",
+  "name": "Header",
+  "sections": {
+    "header_announcements_9jGBFp": {
+      "type": "header-announcements",
+      "blocks": {
+        "announcement_R84pD7": {
+          "type": "_announcement",
+          "name": "t:names.announcement",
+          "settings": {
+            "text": "Shop our latest arrivals!",
+            "link": "",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "weight": "",
+            "letter_spacing": "normal",
+            "case": "none",
+            "text_color": ""
+          },
+          "blocks": {}
+        },
+        "announcement_BxgCk9": {
+          "type": "_announcement",
+          "settings": {
+            "text": "Flat 15% Discount",
+            "link": "",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "weight": "",
+            "letter_spacing": "normal",
+            "case": "none",
+            "text_color": ""
+          },
+          "blocks": {}
+        },
+        "announcement_Wm68XG": {
+          "type": "_announcement",
+          "name": "t:names.announcement",
+          "settings": {
+            "text": "Shop our latest arrivals!",
+            "link": "",
+            "font": "var(--font-subheading--family)",
+            "font_size": "0.75rem",
+            "weight": "",
+            "letter_spacing": "normal",
+            "case": "none",
+            "text_color": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "announcement_R84pD7",
+        "announcement_BxgCk9",
+        "announcement_Wm68XG"
+      ],
+      "disabled": true,
+      "name": "t:names.announcement_bar",
+      "settings": {
+        "speed": 5,
+        "section_width": "page-width",
+        "background_color": "#3a4229",
+        "divider_width": 1,
+        "divider_color": "{{ settings.color_palette.color2 }}",
+        "padding-block-start": 15,
+        "padding-block-end": 15
+      }
+    },
+    "av_navbar_48NUbU": {
+      "type": "av-navbar",
+      "blocks": {
+        "menu_item_FbENRH": {
+          "type": "menu_item",
+          "settings": {
+            "menu_title": "Skin Care",
+            "style": "mega",
+            "image_1": "shopify://shop_images/2b7d71d65dad90968575c302d8c2a3d5.jpg",
+            "title_1": "",
+            "link_1": "shopify://collections/face-care",
+            "image_2": "shopify://shop_images/Psoriasis_Skin_2000x_6b678f8d-35bb-4d69-8498-f87df3792484.webp",
+            "title_2": "",
+            "link_2": "shopify://collections/body-care"
+          }
+        },
+        "menu_item_Xg9gYq": {
+          "type": "menu_item",
+          "settings": {
+            "menu_title": "",
+            "style": "inherit",
+            "title_1": "",
+            "link_1": "",
+            "title_2": "",
+            "link_2": ""
+          }
+        }
+      },
+      "block_order": [
+        "menu_item_FbENRH",
+        "menu_item_Xg9gYq"
+      ],
+      "name": "AV Navigation bar",
+      "settings": {
+        "layout": "stacked",
+        "search_placeholder": "Search",
+        "search_button_color": "#d99a38",
+        "show_chips": true,
+        "offers_label": "Offer",
+        "offers_url": "",
+        "chip_1_label": "Face care",
+        "chip_1_url": "shopify://collections/face-care",
+        "chip_2_label": "Body care",
+        "chip_2_url": "shopify://collections/body-care",
+        "chip_3_label": "",
+        "chip_3_url": "",
+        "badge_color": "#d99a38",
+        "mega_thumbs": true,
+        "logo": "shopify://shop_images/Auroveil_Primary_Logo_svg.svg",
+        "logo_width": 170,
+        "logo_width_mobile": 125,
+        "logo_position": "left",
+        "menu": "main-menu",
+        "mobile_menu": "mobile-mennu",
+        "menu_position": "left",
+        "menu_row": "top",
+        "menu_size": 16,
+        "menu_uppercase": false,
+        "submenu_style": "dropdown",
+        "all_label": "View all",
+        "back_label": "Back",
+        "show_search": true,
+        "account_menu": "customer-account-main-menu",
+        "sticky": true,
+        "glass": true,
+        "height_desktop": 80,
+        "height_mobile": 64,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a"
+      }
+    }
+  },
+  "order": [
+    "header_announcements_9jGBFp",
+    "av_navbar_48NUbU"
+  ]
+}

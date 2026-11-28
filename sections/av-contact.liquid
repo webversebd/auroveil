@@ -1,0 +1,517 @@
+{%- liquid
+  assign s = section.settings
+  assign form_id = 'av-contact-' | append: section.id
+  assign show_map = false
+  if s.map_url contains 'google.com/maps/embed'
+    assign show_map = true
+  endif
+-%}
+
+<section
+  class="av-ct"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-card: {{ s.card_color | default: '#f9f3e3' }};
+    --av-radius: {{ s.card_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-ct__inner">
+    <div class="av-ct__info">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-ct__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if s.heading != blank -%}
+        <h2 class="av-ct__heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if s.text != blank -%}
+        <p class="av-ct__text">{{ s.text | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <ul class="av-ct__cards">
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign link = ''
+              if block.settings.link != blank
+                assign link = block.settings.link
+              elsif block.settings.type == 'email' and block.settings.value != blank
+                assign link = 'mailto:' | append: block.settings.value
+              elsif block.settings.type == 'phone' and block.settings.value != blank
+                assign phone = block.settings.value | replace: ' ', '' | replace: '-', ''
+                assign link = 'tel:' | append: phone
+              endif
+            -%}
+            <li class="av-ct__card" {{ block.shopify_attributes }}>
+              <span class="av-ct__icon" aria-hidden="true">
+                {%- case block.settings.type -%}
+                  {%- when 'email' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>
+                  {%- when 'phone' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h3l1.4 4-2 1.3a11 11 0 0 0 5.2 5.2l1.3-2 4 1.4v3a2.2 2.2 0 0 1-2.4 2.2A15.5 15.5 0 0 1 4.4 5.9 2.2 2.2 0 0 1 6.6 3.5Z"/></svg>
+                  {%- when 'hours' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+                  {%- else -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+                {%- endcase -%}
+              </span>
+              <div class="av-ct__card-body">
+                {%- if block.settings.title != blank -%}
+                  <p class="av-ct__card-title">{{ block.settings.title | escape }}</p>
+                {%- endif -%}
+                {%- if block.settings.value != blank -%}
+                  {%- if link != blank -%}
+                    <a class="av-ct__card-value" href="{{ link }}">{{ block.settings.value | escape | newline_to_br }}</a>
+                  {%- else -%}
+                    <p class="av-ct__card-value">{{ block.settings.value | escape | newline_to_br }}</p>
+                  {%- endif -%}
+                {%- endif -%}
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    <div class="av-ct__form-wrap">
+      {%- if s.form_heading != blank -%}
+        <h3 class="av-ct__form-heading">{{ s.form_heading | escape }}</h3>
+      {%- endif -%}
+
+      {%- form 'contact', id: form_id, class: 'av-ct__form' -%}
+        {%- if form.posted_successfully? -%}
+          <p class="av-ct__notice av-ct__notice--ok" role="status">{{ s.success_message | escape }}</p>
+        {%- endif -%}
+
+        {%- if form.errors -%}
+          <div class="av-ct__notice av-ct__notice--error" role="alert">
+            {{ form.errors | default_errors }}
+          </div>
+        {%- endif -%}
+
+        <div class="av-ct__row">
+          <div class="av-ct__field">
+            <label class="av-ct__label" for="{{ form_id }}-name">{{ s.name_label | escape }}</label>
+            <input
+              class="av-ct__input"
+              id="{{ form_id }}-name"
+              name="contact[name]"
+              type="text"
+              autocomplete="name"
+              value="{{ form.name }}"
+            >
+          </div>
+          <div class="av-ct__field">
+            <label class="av-ct__label" for="{{ form_id }}-email">{{ s.email_label | escape }}</label>
+            <input
+              class="av-ct__input"
+              id="{{ form_id }}-email"
+              name="contact[email]"
+              type="email"
+              autocomplete="email"
+              required
+              value="{{ form.email }}"
+            >
+          </div>
+        </div>
+
+        {%- if s.show_phone -%}
+          <div class="av-ct__field">
+            <label class="av-ct__label" for="{{ form_id }}-phone">{{ s.phone_label | escape }}</label>
+            <input
+              class="av-ct__input"
+              id="{{ form_id }}-phone"
+              name="contact[phone]"
+              type="tel"
+              autocomplete="tel"
+              value="{{ form.phone }}"
+            >
+          </div>
+        {%- endif -%}
+
+        <div class="av-ct__field">
+          <label class="av-ct__label" for="{{ form_id }}-body">{{ s.message_label | escape }}</label>
+          <textarea
+            class="av-ct__input av-ct__input--area"
+            id="{{ form_id }}-body"
+            name="contact[body]"
+            rows="5"
+            required
+          >{{ form.body }}</textarea>
+        </div>
+
+        <button class="av-ct__submit" type="submit">{{ s.submit_label | escape }}</button>
+      {%- endform -%}
+    </div>
+  </div>
+
+  {%- if show_map -%}
+    <div class="av-ct__map">
+      <iframe
+        src="{{ s.map_url }}"
+        title="{{ s.heading | escape }}"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+    </div>
+  {%- endif -%}
+</section>
+
+{% style %}
+  .av-ct {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-ct {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-ct__inner {
+    display: grid;
+    gap: 40px;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-ct__eyebrow {
+    margin: 0 0 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-ct__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-ct__text {
+    max-width: 32rem;
+    margin: 16px 0 0;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+  }
+
+  .av-ct__cards {
+    display: grid;
+    gap: 12px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-ct__card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: var(--av-radius);
+    background: var(--av-card);
+  }
+
+  .av-ct__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--av-bg);
+    color: var(--av-accent);
+  }
+
+  .av-ct__icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .av-ct__card-title {
+    margin: 0 0 2px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--av-fg) 56%, transparent);
+  }
+
+  .av-ct__card-value {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.45;
+    color: var(--av-fg);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a.av-ct__card-value:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .av-ct__form-wrap {
+    padding: 28px 22px;
+    border-radius: calc(var(--av-radius) + 6px);
+    background: var(--av-card);
+  }
+
+  .av-ct__form-heading {
+    margin: 0 0 24px;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.625rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .av-ct__form {
+    display: grid;
+    gap: 18px;
+  }
+
+  .av-ct__row {
+    display: grid;
+    gap: 18px;
+  }
+
+  .av-ct__field {
+    display: grid;
+    gap: 8px;
+  }
+
+  .av-ct__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--av-fg) 78%, transparent);
+  }
+
+  .av-ct__input {
+    width: 100%;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--av-bg);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--av-fg) 14%, transparent);
+    color: var(--av-fg);
+    font: inherit;
+    font-size: 1rem;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .av-ct__input--area {
+    min-height: 140px;
+    resize: vertical;
+  }
+
+  .av-ct__input:focus {
+    outline: 0;
+    box-shadow: inset 0 0 0 2px var(--av-accent);
+  }
+
+  .av-ct__submit {
+    justify-self: start;
+    min-height: 54px;
+    padding-inline: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--av-fg);
+    color: var(--av-bg);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .av-ct__submit:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-ct__submit:hover {
+      background: var(--av-accent);
+      transform: translateY(-2px);
+    }
+  }
+
+  .av-ct__notice {
+    margin: 0;
+    padding: 14px 18px;
+    border-radius: 14px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .av-ct__notice--ok {
+    background: color-mix(in srgb, #2e7d4f 14%, transparent);
+    color: #1f5c38;
+  }
+
+  .av-ct__notice--error {
+    background: color-mix(in srgb, #b3392f 12%, transparent);
+    color: #8a2a22;
+  }
+
+  .av-ct__notice ul {
+    margin: 0;
+    padding-inline-start: 1.1em;
+  }
+
+  .av-ct__map {
+    max-width: var(--page-content-width, 90rem);
+    margin: 48px auto 0;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-ct__map iframe {
+    display: block;
+    width: 100%;
+    height: 360px;
+    border: 0;
+    border-radius: var(--av-radius);
+    filter: saturate(0.85);
+  }
+
+  @media (min-width: 750px) {
+    .av-ct__row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .av-ct__form-wrap {
+      padding: 40px;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-ct__inner {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 72px;
+      align-items: start;
+    }
+
+    .av-ct__map iframe {
+      height: 440px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-ct__card {
+      animation: av-ct-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .av-ct__card:nth-child(2) {
+      animation-delay: 0.07s;
+    }
+
+    .av-ct__card:nth-child(3) {
+      animation-delay: 0.14s;
+    }
+
+    .av-ct__card:nth-child(4) {
+      animation-delay: 0.21s;
+    }
+  }
+
+  @keyframes av-ct-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Contact",
+  "tag": "div",
+  "class": "av-section",
+  "max_blocks": 6,
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Get in touch" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "We would love to hear from you" },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Questions about an order, an ingredient or your skin care routine? Send us a message and we will reply as soon as we can." },
+
+    { "type": "header", "content": "Form" },
+    { "type": "text", "id": "form_heading", "label": "Form heading", "default": "Send us a message" },
+    { "type": "text", "id": "name_label", "label": "Name label", "default": "Your name" },
+    { "type": "text", "id": "email_label", "label": "Email label", "default": "Email" },
+    { "type": "checkbox", "id": "show_phone", "label": "Show phone field", "default": true },
+    { "type": "text", "id": "phone_label", "label": "Phone label", "default": "Phone" },
+    { "type": "text", "id": "message_label", "label": "Message label", "default": "How can we help?" },
+    { "type": "text", "id": "submit_label", "label": "Button label", "default": "Send message" },
+    { "type": "text", "id": "success_message", "label": "Success message", "default": "Thanks for contacting us. We will get back to you soon." },
+
+    { "type": "header", "content": "Map" },
+    { "type": "text", "id": "map_url", "label": "Google Maps embed link", "info": "Google Maps > Share > Embed a map. Paste the src link only." },
+
+    { "type": "header", "content": "Style" },
+    { "type": "range", "id": "card_radius", "label": "Card corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 20 },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "card_color", "label": "Card", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "info",
+      "name": "Contact info",
+      "settings": [
+        {
+          "type": "select",
+          "id": "type",
+          "label": "Type",
+          "options": [
+            { "value": "address", "label": "Address" },
+            { "value": "phone", "label": "Phone" },
+            { "value": "email", "label": "Email" },
+            { "value": "hours", "label": "Opening hours" }
+          ],
+          "default": "address"
+        },
+        { "type": "text", "id": "title", "label": "Title", "default": "Visit us" },
+        { "type": "textarea", "id": "value", "label": "Details", "default": "Dhaka, Bangladesh" },
+        { "type": "url", "id": "link", "label": "Link", "info": "Optional. Email and phone links are created automatically." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Contact",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "info", "settings": { "type": "address", "title": "Visit us", "value": "Dhaka, Bangladesh" } },
+        { "type": "info", "settings": { "type": "phone", "title": "Call us", "value": "" } },
+        { "type": "info", "settings": { "type": "email", "title": "Email us", "value": "" } },
+        { "type": "info", "settings": { "type": "hours", "title": "Opening hours", "value": "Sat - Thu, 10am - 8pm" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

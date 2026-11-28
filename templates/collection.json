@@ -1,0 +1,175 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "banner": {
+      "type": "av-collection-banner",
+      "settings": {
+        "eyebrow": "",
+        "show_breadcrumb": true,
+        "home_label": "Home",
+        "show_description": true,
+        "show_count": true,
+        "count_label": "products",
+        "count_label_one": "product",
+        "chips_menu": "",
+        "layout": "centered",
+        "alignment": "left",
+        "image_radius": 28,
+        "background_color": "#f9f3e3",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 40,
+        "padding_bottom": 40
+      }
+    },
+    "av_sub_collections_EPhFGV": {
+      "type": "av-sub-collections",
+      "name": "AV Sub collections",
+      "settings": {
+        "source": "auto",
+        "metafield_namespace": "custom",
+        "metafield_key": "sub_collections",
+        "menu": "main-menu",
+        "hide_empty": true,
+        "eyebrow": "",
+        "heading": "Explore [collection]",
+        "heading_alignment": "left",
+        "style": "round",
+        "columns_desktop": 5,
+        "card_radius": 18,
+        "show_count": true,
+        "count_label": "products",
+        "count_label_one": "product",
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
+    },
+    "recommended": {
+      "type": "av-collection-recommended",
+      "settings": {
+        "sort_by": "newest",
+        "hide_sold_out": true,
+        "only_on_sale": false,
+        "products_to_show": 4,
+        "eyebrow": "Recommended",
+        "heading": "Top picks in [collection]",
+        "subheading": "",
+        "heading_alignment": "left",
+        "show_view_all": false,
+        "view_all_label": "View all",
+        "view_all_link": "",
+        "show_bottom_button": false,
+        "button_label": "Explore all products",
+        "button_link": "",
+        "layout": "carousel",
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "mobile_scroll": false,
+        "autoplay": true,
+        "autoplay_speed": 3,
+        "pause_on_hover": true,
+        "image_ratio": "square",
+        "card_radius": 18,
+        "show_quick_add": true,
+        "show_second_image": true,
+        "show_vendor": false,
+        "from_label": "From",
+        "sold_out_label": "Sold out",
+        "show_sale_badge": true,
+        "badge_type": "percent",
+        "sale_label": "Sale",
+        "save_prefix": "Save",
+        "show_savings_line": true,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "sale_color": "#94640f",
+        "sale_text_color": "#ffffff",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_collection_grid_yncF9A": {
+      "type": "av-collection-grid",
+      "blocks": {
+        "filters": {
+          "type": "filters",
+          "static": true,
+          "settings": {
+            "enable_filtering": true,
+            "filter_style": "vertical",
+            "filter_width": "centered",
+            "text_label_case": "uppercase",
+            "show_swatch_label": true,
+            "show_filter_label": true,
+            "enable_sorting": true,
+            "enable_grid_density": true,
+            "background_color": "",
+            "text_color": "",
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0,
+            "facets_margin_bottom": 8,
+            "facets_margin_right": 20
+          },
+          "blocks": {}
+        }
+      },
+      "name": "AV Collection products",
+      "settings": {
+        "layout_type": "grid",
+        "product_card_size": "large",
+        "mobile_product_card_size": "small",
+        "columns_desktop": "4",
+        "enable_infinite_scroll": false,
+        "products_per_page": 12,
+        "filter_panel": "card",
+        "price_slider": true,
+        "image_ratio": "square",
+        "card_radius": 18,
+        "show_second_image": true,
+        "show_quick_add": true,
+        "show_vendor": false,
+        "from_label": "From",
+        "sold_out_label": "Sold out",
+        "show_sale_badge": true,
+        "badge_type": "percent",
+        "sale_label": "Sale",
+        "save_prefix": "Save",
+        "show_savings_line": true,
+        "control_radius": 40,
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "sale_color": "#94640f",
+        "sale_text_color": "#ffffff",
+        "background_color": "#ffffff",
+        "product_grid_width": "centered",
+        "full_width_on_mobile": false,
+        "columns_gap_horizontal": 20,
+        "columns_gap_vertical": 36,
+        "padding-inline-start": 0,
+        "padding-inline-end": 0,
+        "padding-block-start": 8,
+        "padding-block-end": 32
+      }
+    }
+  },
+  "order": [
+    "banner",
+    "av_sub_collections_EPhFGV",
+    "recommended",
+    "av_collection_grid_yncF9A"
+  ]
+}

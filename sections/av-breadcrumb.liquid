@@ -1,0 +1,192 @@
+{% comment %}
+  Product Breadcrumb — By CDesk Solutions
+{% endcomment %}
+
+{% liquid
+  assign prod = product
+  assign show_collection = section.settings.show_collection
+  assign crumb_collection = collection
+  if crumb_collection == blank and show_collection and prod.collections.size > 0
+    assign crumb_collection = prod.collections.first
+  endif
+  assign sep_style = section.settings.separator_style | default: 'chevron'
+%}
+
+{% if prod != blank %}
+  <div class="pbc-outer">
+    <div class="pbc-inner color-custom-top-sections">
+      <nav
+        class="pbc"
+        aria-label="Breadcrumb"
+        style="
+          --pbc-color: {{ section.settings.text_color }};
+          --pbc-color-current: {{ section.settings.current_color }};
+          --pbc-size: {{ section.settings.font_size }}px;
+        "
+      >
+        <ol class="pbc__list">
+          <li class="pbc__item">
+            <a href="{{ routes.root_url }}" class="pbc__link">
+              {{ section.settings.home_label | default: 'Home' }}
+            </a>
+          </li>
+
+          {% if show_collection and crumb_collection != blank %}
+            <li class="pbc__sep" aria-hidden="true">
+              {% render 'av-pbc-separator', style: sep_style %}
+            </li>
+            <li class="pbc__item">
+              <a href="{{ crumb_collection.url }}" class="pbc__link">
+                {{ crumb_collection.title }}
+              </a>
+            </li>
+          {% endif %}
+
+          <li class="pbc__sep" aria-hidden="true">
+            {% render 'av-pbc-separator', style: sep_style %}
+          </li>
+          <li class="pbc__item">
+            <span class="pbc__current" aria-current="page">{{ prod.title }}</span>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+{% endif %}
+
+<style>
+  .pbc-outer {
+    width: 100%;
+  }
+
+  .pbc-inner {
+    max-width: var(--page-width, 1200px);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 40px);
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    box-sizing: border-box;
+  }
+
+  @media screen and (max-width: 989px) {
+    .pbc-inner {
+      padding-inline: 20px;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .pbc-inner {
+      padding-inline: 16px;
+    }
+  }
+
+  .pbc__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--pbc-size, 13px);
+    line-height: 1.4;
+  }
+
+  .pbc__item {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .pbc__link {
+    color: var(--pbc-color, currentColor);
+    opacity: 0.65;
+    text-decoration: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    max-width: 100%;
+    transition: opacity 0.2s ease;
+  }
+
+  .pbc__link:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .pbc__sep {
+    display: flex;
+    align-items: center;
+    opacity: 0.4;
+    user-select: none;
+  }
+
+  .pbc__current {
+    color: var(--pbc-color-current, currentColor);
+    font-weight: 500;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    max-width: 100%;
+  }
+</style>
+
+{% schema %}
+{
+  "name": "AV Breadcrumb",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "text",
+      "id": "home_label",
+      "label": "Home label",
+      "default": "Home"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_collection",
+      "label": "Show collection in path",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "separator_style",
+      "label": "Separator style",
+      "options": [
+        { "value": "slash", "label": "Slash  /" },
+        { "value": "chevron", "label": "Chevron  ›" },
+        { "value": "arrow", "label": "Arrow  →" },
+        { "value": "dot", "label": "Dot  •" },
+        { "value": "pipe", "label": "Pipe  |" }
+      ],
+      "default": "chevron"
+    },
+    {
+      "type": "range",
+      "id": "font_size",
+      "label": "Font size",
+      "min": 11,
+      "max": 18,
+      "step": 1,
+      "unit": "px",
+      "default": 13
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Link color"
+    },
+    {
+      "type": "color",
+      "id": "current_color",
+      "label": "Current page color"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Breadcrumb",
+      "category": "Product"
+    }
+  ]
+}
+{% endschema %}

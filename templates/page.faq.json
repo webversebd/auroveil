@@ -1,0 +1,140 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "main-page",
+      "blocks": {
+        "heading": {
+          "type": "text",
+          "name": "Title",
+          "settings": {
+            "text": "<h1>{{ closest.page.title }}</h1>",
+            "width": "100%",
+            "max_width": "normal",
+            "alignment": "left",
+            "type_preset": "h2",
+            "font": "var(--font-primary--family)",
+            "font_size": "1rem",
+            "line_height": "normal",
+            "letter_spacing": "normal",
+            "case": "none",
+            "wrap": "pretty",
+            "text_color": "",
+            "background": false,
+            "background_color": "#00000026",
+            "corner_radius": 0,
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0
+          },
+          "blocks": {}
+        },
+        "page-content": {
+          "type": "page-content",
+          "settings": {
+            "text_color": ""
+          },
+          "blocks": {}
+        }
+      },
+      "block_order": [
+        "heading",
+        "page-content"
+      ],
+      "disabled": true,
+      "settings": {
+        "content_direction": "column",
+        "gap": 32,
+        "background_color": "{{ settings.color_palette.background }}",
+        "padding-block-start": 40,
+        "padding-block-end": 80
+      }
+    },
+    "av_page_header_ymhKEW": {
+      "type": "av-page-header",
+      "name": "AV Page header",
+      "settings": {
+        "eyebrow": "",
+        "subtitle": "",
+        "show_breadcrumb": true,
+        "home_label": "Home",
+        "layout": "centered",
+        "image_radius": 24,
+        "background_color": "#f9f3e3",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 40,
+        "padding_bottom": 40
+      }
+    },
+    "av_faq_xWGQWQ": {
+      "type": "av-faq",
+      "blocks": {
+        "question_arQJ4q": {
+          "type": "question",
+          "settings": {
+            "question": "How long does delivery take?",
+            "answer": "<p>Orders are delivered within 2–4 working days inside Dhaka and 3–6 working days across the rest of Bangladesh.</p>"
+          }
+        },
+        "question_WDFmrL": {
+          "type": "question",
+          "settings": {
+            "question": "Can I pay cash on delivery?",
+            "answer": "<p>Yes. Cash on delivery is available on all orders. You can also pay online with bKash, Nagad or card.</p>"
+          }
+        },
+        "question_XCWAEP": {
+          "type": "question",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>If an item arrives damaged or is not what you ordered, contact us within 7 days for an exchange or refund.</p>"
+          }
+        },
+        "question_mphP9Q": {
+          "type": "question",
+          "settings": {
+            "question": "How should I use my products?",
+            "answer": "<p>Patch test new products first, apply to clean skin and use sunscreen every morning. Follow the directions on each product for best results.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "question_arQJ4q",
+        "question_WDFmrL",
+        "question_XCWAEP",
+        "question_mphP9Q"
+      ],
+      "name": "AV FAQ",
+      "settings": {
+        "eyebrow": "Help centre",
+        "heading": "Questions, answered",
+        "text": "Everything you need to know about orders, delivery and using your products.",
+        "button_label": "Contact us",
+        "button_link": "shopify://pages/contact-us",
+        "layout": "split",
+        "open_first": true,
+        "item_radius": 16,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    }
+  },
+  "order": [
+    "main",
+    "av_page_header_ymhKEW",
+    "av_faq_xWGQWQ"
+  ]
+}

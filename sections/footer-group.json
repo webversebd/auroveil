@@ -1,0 +1,120 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "footer",
+  "name": "Footer",
+  "sections": {
+    "av_footer_G3b4X4": {
+      "type": "av-footer",
+      "blocks": {
+        "menu_q6wBXD": {
+          "type": "menu",
+          "settings": {
+            "heading": "Information",
+            "menu": "footer"
+          }
+        },
+        "menu_74EdL7": {
+          "type": "menu",
+          "settings": {
+            "heading": "Policies",
+            "menu": "policies-1"
+          }
+        },
+        "contact_VWPiFz": {
+          "type": "contact",
+          "settings": {
+            "heading": "Contact",
+            "address": "Mirpur, Dhaka, Bangladesh",
+            "phone": "+880 1962-333624",
+            "email": "info@auroveil.com",
+            "hours": "10:00 AM - 08:00 PM"
+          }
+        },
+        "payment_icon_kkX7N6": {
+          "type": "payment_icon",
+          "settings": {
+            "display": "banner",
+            "name": "Payment method"
+          }
+        }
+      },
+      "block_order": [
+        "menu_q6wBXD",
+        "menu_74EdL7",
+        "contact_VWPiFz",
+        "payment_icon_kkX7N6"
+      ],
+      "name": "AV Footer",
+      "settings": {
+        "logo": "shopify://shop_images/Auroveil_Secondary_Logo_svg.svg",
+        "logo_width": 150,
+        "description": "Auroveil — Your Destination for Authentic Imported Women’s Skincare, Mom & Baby Care Essentials. Beauty, Wellness & Gentle Care for Every Stage of Life.",
+        "legal_ids": "Trade License: TRAD/DSCC/018917/2026",
+        "legal_boxed": false,
+        "facebook": "https://www.facebook.com/Auroveilofficial",
+        "instagram": "https://www.instagram.com/auroveilofficial",
+        "youtube": "#",
+        "tiktok": "#",
+        "whatsapp": "",
+        "messenger": "",
+        "telegram": "",
+        "pinterest": "",
+        "x": "",
+        "linkedin": "",
+        "show_newsletter": true,
+        "newsletter_heading": "Join the Auroveil glow circle",
+        "newsletter_text": "Be the first to hear about new launches, offers and skin care tips.",
+        "newsletter_placeholder": "Your email address",
+        "newsletter_button": "Subscribe",
+        "newsletter_success": "Thanks for subscribing!",
+        "copyright_text": "All rights reserved.",
+        "show_policies": false,
+        "show_payments": true,
+        "payment_icon_card": false,
+        "developer_label": "Designed & developed by",
+        "developer_name": "BideshiKart",
+        "developer_link": "",
+        "background_color": "#2f3524",
+        "text_color": "#f9f3e3",
+        "accent_color": "#d99a38",
+        "padding_top": 56,
+        "padding_bottom": 24
+      }
+    },
+    "av_mobile_nav_Mq4Rz8": {
+      "type": "av-mobile-nav",
+      "settings": {
+        "nav_label": "Mobile navigation",
+        "home_label": "Home",
+        "shop_label": "Shop",
+        "shop_url": "",
+        "search_label": "Search",
+        "account_label": "Account",
+        "show_offers": true,
+        "offers_label": "Offers",
+        "offers_url": "shopify://collections/sale",
+        "whatsapp_number": "8801962333624",
+        "whatsapp_label": "Chat on WhatsApp",
+        "show_top": true,
+        "top_label": "Back to top",
+        "background_color": "#ffffff",
+        "text_color": "#5d6350",
+        "accent_color": "#4d5a3a",
+        "badge_color": "#d99a38",
+        "badge_text_color": "#2f3524"
+      }
+    }
+  },
+  "order": [
+    "av_footer_G3b4X4",
+    "av_mobile_nav_Mq4Rz8"
+  ]
+}

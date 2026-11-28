@@ -1,0 +1,174 @@
+{%- doc -%}
+  Free shipping progress bar shown at the top of the cart drawer.
+  Configured from Theme settings > AV cart offer bar.
+{%- enddoc -%}
+
+{%- liquid
+  assign threshold = settings.av_offer_threshold | default: 0 | times: 100
+  assign show_offer = false
+  if settings.av_offer_enabled and threshold > 0 and cart.item_count > 0
+    assign show_offer = true
+  endif
+-%}
+
+{%- if show_offer -%}
+  {%- liquid
+    assign total = cart.total_price
+    assign remaining = threshold | minus: total
+    assign unlocked = false
+    assign percent = 100
+    if remaining > 0
+      assign percent = total | times: 100.0 | divided_by: threshold | floor
+      if percent < 2
+        assign percent = 2
+      endif
+    else
+      assign unlocked = true
+    endif
+
+    assign amount_html = remaining | money_without_trailing_zeros | prepend: '<strong>' | append: '</strong>'
+    assign threshold_html = threshold | money_without_trailing_zeros | prepend: '<strong>' | append: '</strong>'
+
+    if unlocked
+      assign message = settings.av_offer_done_text | escape
+    else
+      assign message = settings.av_offer_progress_text | escape | replace: '{amount}', amount_html
+    endif
+    assign hint = settings.av_offer_hint_text | escape | replace: '{threshold}', threshold_html
+  -%}
+
+  <div
+    class="av-offer{% if unlocked %} av-offer--done{% endif %}"
+    style="
+      {%- if settings.av_offer_color != blank %}--av-offer-accent: {{ settings.av_offer_color }};{% endif %}
+      {%- if settings.av_offer_done_color != blank %}--av-offer-done: {{ settings.av_offer_done_color }};{% endif %}
+      --av-offer-progress: {{ percent }}%;
+    "
+  >
+    <div class="av-offer__row">
+      <span class="av-offer__icon" aria-hidden="true">
+        {%- if unlocked -%}
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        {%- else -%}
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>
+        {%- endif -%}
+      </span>
+      <p class="av-offer__text" role="status">{{ message }}</p>
+    </div>
+    <div
+      class="av-offer__track"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="{{ percent }}"
+      aria-label="Free shipping progress"
+    >
+      <span class="av-offer__fill"></span>
+    </div>
+    {%- if hint != blank and unlocked == false -%}
+      <p class="av-offer__hint">{{ hint }}</p>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-offer {
+    --av-offer-accent: var(--color-primary-button-background, #2f5a3d);
+    --av-offer-done: var(--av-offer-accent);
+    --av-offer-bar: var(--av-offer-accent);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: 10px;
+    padding: var(--padding-lg, 16px) var(--cart-drawer-padding, 20px);
+    border-block-end: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    background: var(--color-background);
+    text-align: start;
+  }
+
+  .av-offer--done {
+    --av-offer-bar: var(--av-offer-done);
+  }
+
+  .av-offer__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .av-offer__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--av-offer-bar) 14%, transparent);
+    color: var(--av-offer-bar);
+  }
+
+  .av-offer__text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  .av-offer__text strong {
+    color: var(--av-offer-bar);
+    font-weight: 700;
+  }
+
+  .av-offer__track {
+    position: relative;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgb(var(--color-foreground-rgb) / 0.1);
+  }
+
+  .av-offer__fill {
+    position: absolute;
+    inset: 0;
+    width: var(--av-offer-progress);
+    border-radius: inherit;
+    background: var(--av-offer-bar);
+    transform-origin: left center;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+  }
+
+  .av-offer__hint {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .av-offer__hint strong {
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-offer__fill {
+      animation: av-offer-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .av-offer--done .av-offer__icon {
+      animation: av-offer-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+  }
+
+  @keyframes av-offer-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes av-offer-pop {
+    from {
+      scale: 0.6;
+    }
+  }
+{% endstylesheet %}

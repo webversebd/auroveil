@@ -1,0 +1,332 @@
+{%- liquid
+  assign s = section.settings
+  assign stats = section.blocks
+-%}
+
+<section
+  class="av-as av-as--{{ s.image_side }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.image_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-as__inner">
+    <div class="av-as__media">
+      <div class="av-as__frame av-as__frame--main">
+        {%- if s.image != blank -%}
+          {{
+            s.image
+            | image_url: width: 1200
+            | image_tag:
+              loading: 'lazy',
+              widths: '400, 600, 800, 1000, 1200',
+              sizes: '(min-width: 990px) 44vw, 100vw',
+              class: 'av-as__img',
+              alt: s.heading
+          }}
+        {%- else -%}
+          {{ 'lifestyle-1' | placeholder_svg_tag: 'av-as__img av-as__placeholder' }}
+        {%- endif -%}
+      </div>
+      {%- if s.image_secondary != blank -%}
+        <div class="av-as__frame av-as__frame--small">
+          {{
+            s.image_secondary
+            | image_url: width: 600
+            | image_tag:
+              loading: 'lazy',
+              widths: '240, 400, 600',
+              sizes: '(min-width: 990px) 20vw, 40vw',
+              class: 'av-as__img',
+              alt: ''
+          }}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="av-as__content">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-as__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+
+      {%- if s.heading != blank -%}
+        <h2 class="av-as__heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+
+      {%- if s.text != blank -%}
+        <div class="av-as__text rte">{{ s.text }}</div>
+      {%- endif -%}
+
+      {%- if stats.size > 0 -%}
+        <dl class="av-as__stats">
+          {%- for block in stats -%}
+            <div class="av-as__stat" {{ block.shopify_attributes }}>
+              <dt class="av-as__stat-value">{{ block.settings.value | escape }}</dt>
+              <dd class="av-as__stat-label">{{ block.settings.label | escape }}</dd>
+            </div>
+          {%- endfor -%}
+        </dl>
+      {%- endif -%}
+
+      {%- if s.button_label != blank and s.button_link != blank -%}
+        <a class="av-as__button" href="{{ s.button_link }}">{{ s.button_label | escape }}</a>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% style %}
+  .av-as {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-as {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-as__inner {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-as__media {
+    position: relative;
+    padding-bottom: 28px;
+  }
+
+  .av-as__frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-as__frame--main {
+    aspect-ratio: 4 / 5;
+  }
+
+  .av-as__frame--small {
+    position: absolute;
+    right: -4px;
+    bottom: 0;
+    width: 42%;
+    aspect-ratio: 1;
+    border: 6px solid var(--av-bg);
+    box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.4);
+  }
+
+  .av-as__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-as__placeholder {
+    fill: color-mix(in srgb, var(--av-fg) 28%, transparent);
+  }
+
+  .av-as__eyebrow {
+    margin: 0 0 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-as__heading {
+    margin: 0 0 20px;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4.2vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-as__text {
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: color-mix(in srgb, var(--av-fg) 78%, transparent);
+  }
+
+  .av-as__text > :first-child {
+    margin-top: 0;
+  }
+
+  .av-as__text > :last-child {
+    margin-bottom: 0;
+  }
+
+  .av-as__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+    margin: 32px 0 0;
+    padding-top: 28px;
+    border-top: 1px solid color-mix(in srgb, var(--av-fg) 14%, transparent);
+  }
+
+  .av-as__stat-value {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--av-accent);
+  }
+
+  .av-as__stat-label {
+    margin: 6px 0 0;
+    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  .av-as__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    margin-top: 32px;
+    padding-inline: 32px;
+    border-radius: 999px;
+    background: var(--av-fg);
+    color: var(--av-bg);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .av-as__button:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-as__button:hover {
+      background: var(--av-accent);
+      transform: translateY(-2px);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-as__stats {
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-as__inner {
+      grid-template-columns: 1fr 1fr;
+      gap: 96px;
+    }
+
+    .av-as--right .av-as__media {
+      order: 2;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .av-as__media,
+      .av-as__content {
+        animation: av-as-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
+
+  @keyframes av-as-in {
+    from {
+      opacity: 0;
+      transform: translateY(36px);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV About story",
+  "tag": "div",
+  "class": "av-section",
+  "max_blocks": 4,
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Our story" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Made with care for the skin you live in" },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text",
+      "default": "<p>We began with a simple idea: skin care should feel personal. Every formula we create uses nourishing, skin-friendly ingredients chosen for how gently and effectively they work.</p><p>From the first formula to the final bottle, we care about the details so you can enjoy a routine that truly feels like yours.</p>"
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop the collection" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+
+    { "type": "header", "content": "Images" },
+    { "type": "image_picker", "id": "image", "label": "Main image" },
+    { "type": "image_picker", "id": "image_secondary", "label": "Small overlapping image" },
+    {
+      "type": "select",
+      "id": "image_side",
+      "label": "Image position",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    { "type": "range", "id": "image_radius", "label": "Image corner radius", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 24 },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "stat",
+      "name": "Stat",
+      "settings": [
+        { "type": "text", "id": "value", "label": "Number", "default": "10+" },
+        { "type": "text", "id": "label", "label": "Label", "default": "Years of care" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV About story",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "stat", "settings": { "value": "10+", "label": "Years of care" } },
+        { "type": "stat", "settings": { "value": "5k+", "label": "Happy customers" } },
+        { "type": "stat", "settings": { "value": "100%", "label": "Quality checked" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

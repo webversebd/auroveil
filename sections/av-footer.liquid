@@ -1,0 +1,909 @@
+{%- liquid
+  assign s = section.settings
+  assign logo = s.logo | default: settings.logo
+  assign column_count = 0
+  assign icon_count = 0
+  assign banner_count = 0
+  for block in section.blocks
+    if block.type == 'payment_icon'
+      if block.settings.image != blank
+        if block.settings.display == 'banner'
+          assign banner_count = banner_count | plus: 1
+        else
+          assign icon_count = icon_count | plus: 1
+        endif
+      endif
+    else
+      assign column_count = column_count | plus: 1
+    endif
+  endfor
+  assign column_count = column_count | at_least: 1
+  assign show_store_icons = false
+  if s.show_payments and shop.enabled_payment_types.size > 0
+    assign show_store_icons = true
+  endif
+  assign form_id = 'av-footer-newsletter-' | append: section.id
+  assign networks = 'facebook,instagram,youtube,tiktok,whatsapp,messenger,telegram,pinterest,x,linkedin' | split: ','
+  assign has_social = false
+  for key in networks
+    if s[key] != blank
+      assign has_social = true
+      break
+    endif
+  endfor
+-%}
+
+<footer
+  class="av-footer"
+  style="
+    --av-bg: {{ s.background_color | default: '#2f3524' }};
+    --av-fg: {{ s.text_color | default: '#f9f3e3' }};
+    --av-accent: {{ s.accent_color | default: '#d99a38' }};
+    --av-cols: {{ column_count }};
+    --av-logo-w: {{ s.logo_width }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-footer__inner">
+    {%- if s.show_newsletter -%}
+      <div class="av-footer__news">
+        <div class="av-footer__news-copy">
+          {%- if s.newsletter_heading != blank -%}
+            <h2 class="av-footer__news-title">{{ s.newsletter_heading | escape }}</h2>
+          {%- endif -%}
+          {%- if s.newsletter_text != blank -%}
+            <p class="av-footer__news-text">{{ s.newsletter_text | escape }}</p>
+          {%- endif -%}
+        </div>
+
+        {%- form 'customer', id: form_id, class: 'av-footer__form' -%}
+          <input type="hidden" name="contact[tags]" value="newsletter">
+          <div class="av-footer__field">
+            <input
+              class="av-footer__input"
+              type="email"
+              name="contact[email]"
+              autocomplete="email"
+              placeholder="{{ s.newsletter_placeholder | escape }}"
+              aria-label="{{ s.newsletter_placeholder | escape }}"
+              required
+            >
+            <button class="av-footer__submit" type="submit">
+              <span>{{ s.newsletter_button | escape }}</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          {%- if form.posted_successfully? -%}
+            <p class="av-footer__message av-footer__message--success" role="status">{{ s.newsletter_success | escape }}</p>
+          {%- endif -%}
+          {%- if form.errors -%}
+            <p class="av-footer__message av-footer__message--error" role="alert">{{ form.errors | default_errors }}</p>
+          {%- endif -%}
+        {%- endform -%}
+      </div>
+    {%- endif -%}
+
+    <div class="av-footer__main">
+      <div class="av-footer__brand">
+        <a class="av-footer__logo" href="{{ routes.root_url }}">
+          {%- if logo != blank -%}
+            {{
+              logo
+              | image_url: width: 500
+              | image_tag: loading: 'lazy', widths: '130, 260, 390, 500', sizes: '200px', class: 'av-footer__logo-img', alt: shop.name
+            }}
+          {%- else -%}
+            <span class="av-footer__logo-text">{{ shop.name | escape }}</span>
+          {%- endif -%}
+        </a>
+
+        {%- if s.description != blank -%}
+          <p class="av-footer__about">{{ s.description | escape }}</p>
+        {%- endif -%}
+
+        {%- assign legal_lines = s.legal_ids | newline_to_br | split: '<br />' -%}
+        {%- capture legal_html -%}
+          {%- for line in legal_lines -%}
+            {%- assign line = line | strip -%}
+            {%- if line == blank -%}{%- continue -%}{%- endif -%}
+            {%- assign pair = line | split: ':' -%}
+            <li class="av-footer__ids-item">
+              <svg class="av-footer__ids-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+              {%- if pair.size > 1 -%}
+                <span class="av-footer__ids-label">{{ pair[0] | strip | escape }}</span>
+                <span class="av-footer__ids-value">{{ line | remove_first: pair[0] | remove_first: ':' | strip | escape }}</span>
+              {%- else -%}
+                <span class="av-footer__ids-value">{{ line | escape }}</span>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if legal_html contains 'av-footer__ids-item' -%}
+          <ul class="av-footer__ids{% unless s.legal_boxed %} av-footer__ids--plain{% endunless %}">{{ legal_html }}</ul>
+        {%- endif -%}
+
+        {%- if has_social -%}
+          <ul class="av-footer__social">
+            {%- for key in networks -%}
+              {%- assign url = s[key] -%}
+              {%- if url == blank -%}
+                {%- continue -%}
+              {%- endif -%}
+              <li>
+                <a class="av-footer__social-link" href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ key | capitalize }}">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    {%- case key -%}
+                      {%- when 'facebook' -%}
+                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+                      {%- when 'instagram' -%}
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><path d="M17.5 6.5h.01"/>
+                      {%- when 'youtube' -%}
+                        <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>
+                      {%- when 'tiktok' -%}
+                        <path d="M21 8.5a6.5 6.5 0 0 1-5-2.4V15a6 6 0 1 1-6-6v3.2a2.8 2.8 0 1 0 2.8 2.8V2h3.2a4.3 4.3 0 0 0 5 4.2z"/>
+                      {%- when 'whatsapp' -%}
+                        <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>
+                      {%- when 'messenger' -%}
+                        <path d="M3 20l1.3-3.9C1.98 12.66 2.87 8.22 6.4 5.72c3.53-2.5 8.59-2.3 11.85.48 3.25 2.78 3.69 7.27 1.03 10.5-2.67 3.24-7.62 4.22-11.58 2.3L3 20"/><path d="M8 13l3-2 2 2 3-2"/>
+                      {%- when 'telegram' -%}
+                        <path d="M15 10l-4 4 6 6 4-16-18 7 4 2 2 6 3-4"/>
+                      {%- when 'pinterest' -%}
+                        <circle cx="12" cy="12" r="9"/><path d="M8 20l4-9"/><path d="M10.7 14c.44 1.26 1.43 2 2.55 2 2.07 0 3.75-1.55 3.75-4a5 5 0 1 0-9.7 1.7"/>
+                      {%- when 'x' -%}
+                        <path d="M4 4l11.73 16H20L8.27 4z"/><path d="M4 20l6.77-6.77m2.46-2.46L20 4"/>
+                      {%- when 'linkedin' -%}
+                        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/>
+                    {%- endcase -%}
+                  </svg>
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'payment_icon' -%}
+          {%- continue -%}
+        {%- endif -%}
+        <div class="av-footer__col av-footer__col--{{ block.type }}" {{ block.shopify_attributes }}>
+          {%- if block.settings.heading != blank -%}
+            <h3 class="av-footer__heading">{{ block.settings.heading | escape }}</h3>
+          {%- endif -%}
+
+          {%- case block.type -%}
+            {%- when 'menu' -%}
+              <ul class="av-footer__links">
+                {%- for link in block.settings.menu.links -%}
+                  <li><a class="av-footer__link" href="{{ link.url }}">{{ link.title | escape }}</a></li>
+                {%- endfor -%}
+              </ul>
+            {%- when 'contact' -%}
+              <ul class="av-footer__contact">
+                {%- if block.settings.address != blank -%}
+                  <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>{{ block.settings.address | escape | newline_to_br }}</span>
+                  </li>
+                {%- endif -%}
+                {%- if block.settings.phone != blank -%}
+                  <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <a class="av-footer__link" href="tel:{{ block.settings.phone | remove: ' ' }}">{{ block.settings.phone | escape }}</a>
+                  </li>
+                {%- endif -%}
+                {%- if block.settings.email != blank -%}
+                  <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    <a class="av-footer__link" href="mailto:{{ block.settings.email }}">{{ block.settings.email | escape }}</a>
+                  </li>
+                {%- endif -%}
+                {%- if block.settings.hours != blank -%}
+                  <li>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>{{ block.settings.hours | escape }}</span>
+                  </li>
+                {%- endif -%}
+              </ul>
+          {%- endcase -%}
+        </div>
+      {%- endfor -%}
+    </div>
+
+    {%- if banner_count > 0 -%}
+      <div class="av-footer__banners">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'payment_icon' and block.settings.image != blank and block.settings.display == 'banner' -%}
+            <div class="av-footer__banner{% if s.payment_icon_card %} av-footer__banner--card{% endif %}" {{ block.shopify_attributes }}>
+              {{
+                block.settings.image
+                | image_url: width: 1600
+                | image_tag:
+                  loading: 'lazy',
+                  widths: '480, 720, 960, 1280, 1600',
+                  sizes: '(min-width: 990px) 1200px, 100vw',
+                  class: 'av-footer__banner-img',
+                  alt: block.settings.name
+              }}
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+
+    <div class="av-footer__bar">
+      <div class="av-footer__legal">
+        <p class="av-footer__copy">&copy; {{ 'now' | date: '%Y' }} {{ shop.name | escape }}. {{ s.copyright_text | escape }}</p>
+        {%- if s.developer_name != blank -%}
+          <p class="av-footer__credit">
+            {{ s.developer_label | escape }}
+            {% if s.developer_link != blank -%}
+              <a class="av-footer__credit-link" href="{{ s.developer_link }}" target="_blank" rel="noopener">{{ s.developer_name | escape }}</a>
+            {%- else -%}
+              <span class="av-footer__credit-link">{{ s.developer_name | escape }}</span>
+            {%- endif -%}
+          </p>
+        {%- endif -%}
+        {%- if s.show_policies and shop.policies.size > 0 -%}
+          <ul class="av-footer__policies">
+            {%- for policy in shop.policies -%}
+              <li><a class="av-footer__link" href="{{ policy.url }}">{{ policy.title | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+
+      {%- if show_store_icons or icon_count > 0 -%}
+        <ul class="av-footer__payments{% unless s.payment_icon_card %} av-footer__payments--plain{% endunless %}">
+          {%- if show_store_icons -%}
+            {%- for type in shop.enabled_payment_types -%}
+              <li>{{ type | payment_type_svg_tag: class: 'av-footer__pay' }}</li>
+            {%- endfor -%}
+          {%- endif -%}
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'payment_icon' and block.settings.image != blank and block.settings.display != 'banner' -%}
+              <li class="av-footer__pay-card" {{ block.shopify_attributes }}>
+                {{
+                  block.settings.image
+                  | image_url: height: 96
+                  | image_tag: loading: 'lazy', class: 'av-footer__pay-img', alt: block.settings.name
+                }}
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+  </div>
+</footer>
+
+{% style %}
+  .av-footer {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    font-family: var(--font-body--family);
+    overflow-x: clip;
+  }
+
+  .av-footer__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-footer__news {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 28px 20px;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--av-fg) 7%, transparent);
+  }
+
+  .av-footer__news-title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.625rem, 3.4vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-footer__news-text {
+    margin: 10px 0 0;
+    max-width: 30rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+  }
+
+  .av-footer__form {
+    display: block;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .av-footer__field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .av-footer .av-footer__input {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 52px;
+    padding: 0 22px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 24%, transparent);
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--av-fg) 8%, transparent);
+    color: var(--av-fg);
+    font: inherit;
+    font-size: 0.9375rem;
+    outline: 0;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .av-footer .av-footer__input::placeholder {
+    color: color-mix(in srgb, var(--av-fg) 55%, transparent);
+    opacity: 1;
+  }
+
+  .av-footer .av-footer__input:focus {
+    border-color: var(--av-accent);
+    background-color: color-mix(in srgb, var(--av-fg) 12%, transparent);
+  }
+
+  .av-footer__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 52px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--av-accent);
+    color: var(--av-bg);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: filter 0.25s ease;
+  }
+
+  .av-footer__submit svg {
+    transition: transform 0.25s ease;
+  }
+
+  .av-footer__message {
+    margin: 12px 4px 0;
+    font-size: 0.875rem;
+  }
+
+  .av-footer__message--success {
+    color: var(--av-accent);
+  }
+
+  .av-footer__message--error {
+    color: #ff9b8f;
+  }
+
+  .av-footer__main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 24px;
+    padding-block: 56px 48px;
+  }
+
+  .av-footer__brand,
+  .av-footer__col--contact {
+    grid-column: 1 / -1;
+  }
+
+  .av-footer__logo {
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-footer__logo-img {
+    display: block;
+    width: var(--av-logo-w);
+    height: auto;
+  }
+
+  .av-footer__logo-text {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  .av-footer__about {
+    margin: 20px 0 0;
+    max-width: 28rem;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+  }
+
+  .av-footer__ids {
+    display: grid;
+    justify-items: stretch;
+    gap: 8px;
+    max-width: 28rem;
+    text-align: start;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-footer__ids-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 16%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--av-fg) 5%, transparent);
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+
+  .av-footer__ids--plain {
+    gap: 10px;
+  }
+
+  .av-footer__ids--plain .av-footer__ids-item {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .av-footer__ids-icon {
+    flex: none;
+    color: var(--av-accent);
+  }
+
+  .av-footer__ids-label {
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .av-footer__ids-value {
+    color: var(--av-fg);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .av-footer__social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-footer__social-link {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 22%, transparent);
+    border-radius: 50%;
+    color: inherit;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+
+  .av-footer__heading {
+    margin: 0 0 20px;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+  }
+
+  .av-footer__links,
+  .av-footer__contact,
+  .av-footer__policies,
+  .av-footer__payments {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-footer__links {
+    display: grid;
+    gap: 12px;
+  }
+
+  .av-footer__link {
+    position: relative;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .av-footer__contact {
+    display: grid;
+    gap: 14px;
+  }
+
+  .av-footer__contact li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+  }
+
+  .av-footer__contact svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--av-accent);
+  }
+
+  .av-footer__bar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-block: 28px;
+    border-top: 1px solid color-mix(in srgb, var(--av-fg) 14%, transparent);
+  }
+
+  .av-footer__legal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .av-footer__copy {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  .av-footer__policies {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 20px;
+  }
+
+  .av-footer__policies .av-footer__link {
+    font-size: 0.8125rem;
+  }
+
+  .av-footer__payments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .av-footer__pay {
+    display: block;
+    width: auto;
+    height: 24px;
+  }
+
+  .av-footer__pay-card {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+
+  .av-footer__payments--plain .av-footer__pay-card {
+    padding: 0;
+    background: transparent;
+  }
+
+  .av-footer__pay-img {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: 72px;
+    object-fit: contain;
+  }
+
+  .av-footer__banners {
+    display: grid;
+    gap: 12px;
+    padding-bottom: 36px;
+  }
+
+  .av-footer__banner {
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  .av-footer__banner--card {
+    padding: 14px clamp(12px, 2.4vw, 28px);
+    background: #ffffff;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--av-fg) 10%, transparent);
+  }
+
+  .av-footer__banner-img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .av-footer__credit {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  .av-footer__credit-link {
+    margin-inline-start: 4px;
+    color: var(--av-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a.av-footer__credit-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.35s ease;
+  }
+
+  .av-footer__submit:focus-visible,
+  .av-footer__social-link:focus-visible,
+  .av-footer__link:focus-visible,
+  .av-footer__credit-link:focus-visible,
+  .av-footer__logo:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-footer__link:hover {
+      color: var(--av-fg);
+    }
+
+    .av-footer__social-link:hover {
+      background: var(--av-accent);
+      border-color: var(--av-accent);
+      color: var(--av-bg);
+      transform: translateY(-3px);
+    }
+
+    .av-footer__submit:hover {
+      filter: brightness(1.08);
+    }
+
+    .av-footer__submit:hover svg {
+      transform: translateX(4px);
+    }
+
+    a.av-footer__credit-link:hover {
+      background-size: 100% 1px;
+    }
+  }
+
+  @media (min-width: 540px) {
+    .av-footer__field {
+      flex-direction: row;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid color-mix(in srgb, var(--av-fg) 22%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--av-bg) 60%, transparent);
+      transition: border-color 0.25s ease;
+    }
+
+    .av-footer__field:focus-within {
+      border-color: var(--av-accent);
+    }
+
+    .av-footer .av-footer__input {
+      flex: 1;
+      height: 48px;
+      border: 0;
+      background-color: transparent;
+    }
+
+    .av-footer .av-footer__input:focus {
+      background-color: transparent;
+    }
+
+    .av-footer__submit {
+      flex: none;
+      height: 48px;
+      padding: 0 22px;
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-footer__news {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+      align-items: center;
+      gap: 48px;
+      padding: 44px 48px;
+    }
+
+    .av-footer__bar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .av-footer__legal {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 12px 32px;
+    }
+
+    .av-footer__copy {
+      grid-column: 1;
+      text-align: start;
+    }
+
+    .av-footer__credit {
+      grid-column: 2;
+    }
+
+    .av-footer__policies {
+      grid-column: 3;
+      justify-content: flex-end;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-footer__main {
+      grid-template-columns: minmax(0, 1.6fr) repeat(var(--av-cols), minmax(0, 1fr));
+      gap: 48px;
+      padding-block: 72px 56px;
+    }
+
+    .av-footer__brand,
+    .av-footer__col--contact {
+      grid-column: auto;
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Footer",
+  "tag": "div",
+  "class": "av-footer-section",
+  "enabled_on": {
+    "groups": ["footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Brand" },
+    { "type": "image_picker", "id": "logo", "label": "Logo", "info": "Leave empty to use the logo from theme settings." },
+    { "type": "range", "id": "logo_width", "label": "Logo width", "min": 60, "max": 260, "step": 5, "unit": "px", "default": 140 },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Description",
+      "default": "Gentle, effective skin care made with nourishing ingredients for healthy, glowing skin."
+    },
+
+    {
+      "type": "textarea",
+      "id": "legal_ids",
+      "label": "BIN / TIN details",
+      "info": "One per line as Label: number, for example BIN: 000000000-0000. Leave empty to hide."
+    },
+    { "type": "checkbox", "id": "legal_boxed", "label": "BIN / TIN background and shape", "default": true },
+    { "type": "header", "content": "Social links" },
+    { "type": "url", "id": "facebook", "label": "Facebook" },
+    { "type": "url", "id": "instagram", "label": "Instagram" },
+    { "type": "url", "id": "youtube", "label": "YouTube" },
+    { "type": "url", "id": "tiktok", "label": "TikTok" },
+    { "type": "url", "id": "whatsapp", "label": "WhatsApp" },
+    { "type": "url", "id": "messenger", "label": "Messenger" },
+    { "type": "url", "id": "telegram", "label": "Telegram" },
+    { "type": "url", "id": "pinterest", "label": "Pinterest" },
+    { "type": "url", "id": "x", "label": "X (Twitter)" },
+    { "type": "url", "id": "linkedin", "label": "LinkedIn" },
+
+    { "type": "header", "content": "Newsletter" },
+    { "type": "checkbox", "id": "show_newsletter", "label": "Show newsletter", "default": true },
+    { "type": "text", "id": "newsletter_heading", "label": "Heading", "default": "Join the Auroveil glow circle" },
+    { "type": "text", "id": "newsletter_text", "label": "Text", "default": "Be the first to hear about new launches, offers and skin care tips." },
+    { "type": "text", "id": "newsletter_placeholder", "label": "Email placeholder", "default": "Your email address" },
+    { "type": "text", "id": "newsletter_button", "label": "Button label", "default": "Subscribe" },
+    { "type": "text", "id": "newsletter_success", "label": "Success message", "default": "Thanks for subscribing!" },
+
+    { "type": "header", "content": "Bottom bar" },
+    { "type": "text", "id": "copyright_text", "label": "Copyright text", "default": "All rights reserved." },
+    { "type": "checkbox", "id": "show_policies", "label": "Show policy links", "default": true },
+    { "type": "checkbox", "id": "show_payments", "label": "Show payment icons from Shopify settings", "default": true },
+    { "type": "checkbox", "id": "payment_icon_card", "label": "White background behind uploaded icons", "default": true },
+
+    { "type": "header", "content": "Developer credit" },
+    { "type": "text", "id": "developer_label", "label": "Label", "default": "Designed & developed by" },
+    { "type": "text", "id": "developer_name", "label": "Developer name", "default": "Your Name", "info": "Leave empty to hide the credit." },
+    { "type": "url", "id": "developer_link", "label": "Developer link" },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#2f3524" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#f9f3e3" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#d99a38" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 24 }
+  ],
+  "blocks": [
+    {
+      "type": "menu",
+      "name": "Menu column",
+      "limit": 4,
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Shop" },
+        { "type": "link_list", "id": "menu", "label": "Menu", "default": "footer" }
+      ]
+    },
+    {
+      "type": "contact",
+      "name": "Contact column",
+      "limit": 1,
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Contact" },
+        { "type": "textarea", "id": "address", "label": "Address" },
+        { "type": "text", "id": "phone", "label": "Phone" },
+        { "type": "text", "id": "email", "label": "Email" },
+        { "type": "text", "id": "hours", "label": "Opening hours" }
+      ]
+    },
+    {
+      "type": "payment_icon",
+      "name": "Payment icon",
+      "limit": 12,
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Icon image", "info": "PNG, SVG or WebP with a transparent or white background. Wide logos work best." },
+        {
+          "type": "select",
+          "id": "display",
+          "label": "Display",
+          "options": [
+            { "value": "icon", "label": "Small icon" },
+            { "value": "banner", "label": "Full-width banner" }
+          ],
+          "default": "icon"
+        },
+        { "type": "text", "id": "name", "label": "Name", "info": "Used as the image description, for example bKash.", "default": "Payment method" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Footer",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "menu", "settings": { "heading": "Shop", "menu": "main-menu" } },
+        { "type": "menu", "settings": { "heading": "Help", "menu": "footer" } },
+        { "type": "contact", "settings": { "heading": "Contact" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

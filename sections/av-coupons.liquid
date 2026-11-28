@@ -1,0 +1,947 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  id="av-cp-{{ section.id }}"
+  class="av-cp av-cp--{{ s.layout }} av-cp--head-{{ s.heading_alignment }}{% if s.animate %} av-cp--animate{% endif %}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-card: {{ s.card_color | default: '#ffffff' }};
+    --av-radius: {{ s.card_radius }}px;
+    --av-cols: {{ s.columns }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+  data-copied-label="{{ s.copied_label | escape }}"
+  data-autoplay="{{ s.autoplay }}"
+  data-speed="{{ s.autoplay_speed }}"
+>
+  <div class="av-cp__inner">
+    {%- if s.eyebrow != blank or s.heading != blank or s.subheading != blank -%}
+      <header class="av-cp__header">
+        {%- if s.eyebrow != blank -%}
+          <p class="av-cp__eyebrow">{{ s.eyebrow | escape }}</p>
+        {%- endif -%}
+        {%- if s.heading != blank -%}
+          <h2 class="av-cp__heading">{{ s.heading | escape }}</h2>
+        {%- endif -%}
+        {%- if s.subheading != blank -%}
+          <p class="av-cp__sub">{{ s.subheading | escape }}</p>
+        {%- endif -%}
+      </header>
+    {%- endif -%}
+
+    <div class="av-cp__carousel">
+    <ul class="av-cp__list">
+      {%- for block in section.blocks -%}
+        {%- assign b = block.settings -%}
+        <li
+          class="av-cp__item"
+          style="--i: {{ forloop.index0 }}{% if b.color != blank %}; --av-accent: {{ b.color }}{% endif %}"
+          {{ block.shopify_attributes }}
+        >
+          <article class="av-cp__ticket">
+            <div class="av-cp__stub">
+              <span class="av-cp__value">{{ b.value | escape }}</span>
+              {%- if b.value_label != blank -%}
+                <span class="av-cp__value-label">{{ b.value_label | escape }}</span>
+              {%- endif -%}
+            </div>
+
+            <div class="av-cp__body">
+              {%- if b.title != blank -%}
+                <h3 class="av-cp__title">{{ b.title | escape }}</h3>
+              {%- endif -%}
+              {%- if b.description != blank -%}
+                <p class="av-cp__desc">{{ b.description | escape }}</p>
+              {%- endif -%}
+
+              {%- if b.code != blank -%}
+                <div class="av-cp__code-row">
+                  <button
+                    class="av-cp__code"
+                    type="button"
+                    data-av-copy="{{ b.code | escape }}"
+                    aria-label="{{ s.copy_label | escape }}: {{ b.code | escape }}"
+                  >
+                    <span class="av-cp__code-text">{{ b.code | escape }}</span>
+                  </button>
+                  <button class="av-cp__copy" type="button" data-av-copy="{{ b.code | escape }}" aria-label="{{ s.copy_label | escape }}: {{ b.code | escape }}">
+                    <svg class="av-cp__icon av-cp__icon--copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+                    <svg class="av-cp__icon av-cp__icon--done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                    <span class="av-cp__tip" aria-hidden="true">{{ s.copied_label | escape }}</span>
+                  </button>
+                </div>
+              {%- endif -%}
+
+              <div class="av-cp__meta">
+                {%- if b.expiry != blank -%}
+                  <span class="av-cp__expiry">{{ b.expiry | escape }}</span>
+                {%- endif -%}
+                {%- if b.link != blank and b.link_label != blank -%}
+                  <a class="av-cp__link" href="{{ b.link }}">{{ b.link_label | escape }}</a>
+                {%- endif -%}
+              </div>
+            </div>
+          </article>
+        </li>
+      {%- endfor -%}
+    </ul>
+
+    {%- if s.layout == 'carousel' -%}
+      {%- if s.show_arrows -%}
+        <button class="av-cp__arrow av-cp__arrow--prev" type="button" aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <button class="av-cp__arrow av-cp__arrow--next" type="button" aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      {%- endif -%}
+      {%- if s.show_dots -%}
+        <div class="av-cp__dots" role="tablist"></div>
+      {%- endif -%}
+    {%- endif -%}
+    </div>
+
+    <p class="av-cp__status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<script>
+  (() => {
+    if (!window.tdCouponBound) {
+      window.tdCouponBound = true;
+
+      const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.append(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      };
+
+      document.addEventListener('click', async (event) => {
+        const trigger = event.target.closest('[data-av-copy]');
+        if (!trigger) return;
+
+        const section = trigger.closest('.av-cp');
+        const ticket = trigger.closest('.av-cp__ticket');
+
+        try {
+          await copyText(trigger.dataset.tdCopy);
+        } catch (error) {
+          return;
+        }
+
+        ticket.classList.add('is-copied');
+        section.querySelector('.av-cp__status').textContent = section.dataset.copiedLabel + ': ' + trigger.dataset.tdCopy;
+
+        clearTimeout(ticket.tdTimer);
+        ticket.tdTimer = setTimeout(() => ticket.classList.remove('is-copied'), 2200);
+      });
+    }
+
+    const root = document.getElementById('av-cp-{{ section.id }}');
+    if (!root || !root.classList.contains('av-cp--carousel')) return;
+
+    const list = root.querySelector('.av-cp__list');
+    const items = [...list.children];
+    const prev = root.querySelector('.av-cp__arrow--prev');
+    const next = root.querySelector('.av-cp__arrow--next');
+    const dotsWrap = root.querySelector('.av-cp__dots');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let dots = [];
+    let timer = 0;
+    let paused = false;
+    let visible = true;
+
+    const step = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : list.clientWidth);
+    const maxScroll = () => list.scrollWidth - list.clientWidth;
+    const stops = () => (maxScroll() > 4 ? Math.round(maxScroll() / step()) + 1 : 1);
+    const index = () => Math.min(stops() - 1, Math.round(list.scrollLeft / step()));
+
+    const goTo = (i) => {
+      list.scrollTo({ left: Math.min(i * step(), maxScroll()), behavior: reduce.matches ? 'auto' : 'smooth' });
+    };
+
+    const buildDots = () => {
+      if (!dotsWrap) return;
+      const count = stops();
+      if (dots.length === count) return;
+      dotsWrap.innerHTML = '';
+      dots = Array.from({ length: count }, (_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'av-cp__dot';
+        dot.setAttribute('aria-label', 'Go to ' + (i + 1));
+        dot.addEventListener('click', () => goTo(i));
+        dotsWrap.append(dot);
+        return dot;
+      });
+      dotsWrap.hidden = count < 2;
+    };
+
+    const update = () => {
+      buildDots();
+      const i = index();
+      const scrollable = maxScroll() > 4;
+      root.classList.toggle('is-static', !scrollable);
+      if (prev) prev.disabled = list.scrollLeft <= 4;
+      if (next) next.disabled = list.scrollLeft >= maxScroll() - 4;
+      dots.forEach((dot, n) => dot.classList.toggle('is-active', n === i));
+    };
+
+    const advance = () => {
+      if (!root.isConnected) return clearInterval(timer);
+      if (paused || !visible || document.hidden || maxScroll() <= 4) return;
+      const i = index();
+      goTo(i >= stops() - 1 ? 0 : i + 1);
+    };
+
+    const startAuto = () => {
+      clearInterval(timer);
+      if (root.dataset.autoplay !== 'true' || reduce.matches) return;
+      timer = setInterval(advance, Math.max(2, Number(root.dataset.speed) || 5) * 1000);
+    };
+
+    if (prev) prev.addEventListener('click', () => goTo(Math.max(0, index() - 1)));
+    if (next) next.addEventListener('click', () => goTo(Math.min(stops() - 1, index() + 1)));
+
+    list.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    window.addEventListener('resize', update);
+
+    ['pointerenter', 'focusin', 'touchstart'].forEach((name) =>
+      root.addEventListener(name, () => {
+        paused = true;
+      }, { passive: true })
+    );
+    ['pointerleave', 'focusout', 'touchend'].forEach((name) =>
+      root.addEventListener(name, () => {
+        paused = false;
+      }, { passive: true })
+    );
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+    }).observe(root);
+
+    update();
+    startAuto();
+  })();
+</script>
+
+{% style %}
+  .av-cp {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-cp {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-cp__inner {
+    position: relative;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-cp__header {
+    max-width: 40rem;
+    margin-bottom: 40px;
+  }
+
+  .av-cp--head-center .av-cp__header {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .av-cp__eyebrow {
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-cp__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.75rem, 3.6vw, 2.375rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-cp__sub {
+    margin: 14px 0 0;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+  }
+
+  .av-cp__list {
+    --gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-cp--grid .av-cp__list {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(300px, calc((100% - (var(--av-cols) - 1) * var(--gap)) / var(--av-cols)))), 1fr)
+    );
+    gap: var(--gap);
+  }
+
+  .av-cp__carousel {
+    position: relative;
+  }
+
+  .av-cp--carousel .av-cp__list {
+    --per: 1.12;
+    display: flex;
+    gap: var(--gap);
+    margin: -14px calc(var(--page-margin, 20px) * -1);
+    padding: 14px var(--page-margin, 20px) 30px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--page-margin, 20px);
+    scrollbar-width: none;
+  }
+
+  .av-cp--carousel .av-cp__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .av-cp--carousel .av-cp__item {
+    flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));
+    scroll-snap-align: start;
+  }
+
+  .av-cp__arrow {
+    position: absolute;
+    top: calc(50% - 16px);
+    z-index: 3;
+    display: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--av-card);
+    color: var(--av-fg);
+    box-shadow: 0 6px 18px rgb(40 45 25 / 0.18);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .av-cp__arrow svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .av-cp__arrow--prev {
+    left: -16px;
+  }
+
+  .av-cp__arrow--next {
+    right: -16px;
+  }
+
+  .av-cp__arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .av-cp__arrow:focus-visible,
+  .av-cp__dot:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-cp__dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .av-cp__dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--av-fg) 22%, transparent);
+    cursor: pointer;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+  }
+
+  .av-cp__dot.is-active {
+    width: 26px;
+    background: var(--av-accent);
+  }
+
+  .av-cp.is-static .av-cp__dots,
+  .av-cp.is-static .av-cp__arrow {
+    display: none;
+  }
+
+  .av-cp__item {
+    display: flex;
+    min-width: 0;
+    container-type: inline-size;
+    filter: drop-shadow(0 1px 1px rgb(40 45 25 / 0.08)) drop-shadow(0 10px 16px rgb(40 45 25 / 0.08));
+  }
+
+  .av-cp__ticket {
+    --cut: 13px;
+    --stub: 32%;
+    --stub-h: 76px;
+    --paper: color-mix(in srgb, var(--av-card) 94%, var(--av-accent));
+    position: relative;
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: var(--stub) 1fr;
+    min-height: 172px;
+    border-radius: var(--av-radius);
+    background: linear-gradient(180deg, var(--av-card), var(--paper));
+    -webkit-mask:
+      radial-gradient(circle at var(--stub) 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle at var(--stub) 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) bottom / 100% 51% no-repeat;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-cp__stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 20px 14px;
+    border-radius: var(--av-radius) 0 0 var(--av-radius);
+    background:
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.16) 1px, transparent 1.6px) 0 0 / 12px 12px,
+      linear-gradient(160deg, color-mix(in srgb, var(--av-accent) 84%, #ffffff), var(--av-accent) 55%, color-mix(in srgb, var(--av-accent) 82%, #000000));
+    color: #ffffff;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .av-cp__stub::after {
+    content: '';
+    position: absolute;
+    inset-block: 20px;
+    right: 0;
+    width: 2px;
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.75) 50%, transparent 50%);
+    background-size: 2px 10px;
+  }
+
+  .av-cp__value {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.75rem, 3.4vw, 2.25rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.12);
+  }
+
+  .av-cp__value-label {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.2);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .av-cp__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    padding: 26px 24px 20px;
+  }
+
+  .av-cp__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.1875rem;
+    line-height: 1.2;
+  }
+
+  .av-cp__desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--av-fg) 64%, transparent);
+  }
+
+  .av-cp__code-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .av-cp__code {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1.5px dashed color-mix(in srgb, var(--av-accent) 70%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--av-accent) 7%, var(--av-card));
+    color: var(--av-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .av-cp__code-text {
+    display: block;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .av-cp__copy {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 46px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--av-fg);
+    color: var(--av-card);
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+
+  .av-cp__icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .av-cp__icon--done {
+    display: none;
+  }
+
+  .av-cp__tip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--av-fg);
+    color: var(--av-card);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .av-cp__ticket.is-copied .av-cp__tip {
+    opacity: 1;
+    transform: none;
+  }
+
+  .av-cp__ticket.is-copied .av-cp__icon--copy {
+    display: none;
+  }
+
+  .av-cp__ticket.is-copied .av-cp__icon--done {
+    display: block;
+  }
+
+  .av-cp__code:focus-visible,
+  .av-cp__copy:focus-visible,
+  .av-cp__link:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-cp__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 14px;
+    margin-top: 6px;
+    font-size: 0.75rem;
+  }
+
+  .av-cp__expiry {
+    color: color-mix(in srgb, var(--av-fg) 54%, transparent);
+  }
+
+  .av-cp__link {
+    font-weight: 600;
+    color: var(--av-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .av-cp__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .av-cp__ticket.is-copied .av-cp__copy {
+    background: #2e7d4f;
+    color: #ffffff;
+  }
+
+  .av-cp__ticket.is-copied .av-cp__code {
+    border-color: #2e7d4f;
+    background: color-mix(in srgb, #2e7d4f 10%, var(--av-card));
+    animation: av-cp-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .av-cp__ticket:hover {
+      transform: translateY(-5px);
+    }
+
+    .av-cp__code:hover {
+      border-color: var(--av-accent);
+    }
+
+    .av-cp__copy:hover {
+      background: var(--av-accent);
+    }
+
+    .av-cp__copy:active {
+      transform: scale(0.96);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-cp__list {
+      --gap: 24px;
+    }
+
+    .av-cp--carousel .av-cp__list {
+      --per: min(var(--av-cols), 2);
+      margin-inline: -6px;
+      padding-inline: 6px;
+      scroll-padding-inline: 6px;
+    }
+
+    .av-cp__arrow {
+      display: grid;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .av-cp--carousel .av-cp__list {
+      --per: min(var(--av-cols), 3);
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .av-cp--carousel .av-cp__list {
+      --per: var(--av-cols);
+    }
+  }
+
+  @media (hover: hover) {
+    .av-cp__arrow:hover {
+      background: var(--av-accent);
+      color: #ffffff;
+    }
+  }
+
+  @supports (container-type: inline-size) {
+    .av-cp__ticket {
+      --stub: clamp(96px, 32cqw, 150px);
+    }
+
+    @container (min-width: 520px) {
+      .av-cp__body {
+        padding: 26px 30px 24px;
+      }
+
+      .av-cp__title {
+        font-size: 1.375rem;
+      }
+
+      .av-cp__desc {
+        font-size: 0.9375rem;
+      }
+    }
+
+    @container (max-width: 389px) {
+      .av-cp__ticket {
+        --stub: 84px;
+        --cut: 10px;
+        min-height: 136px;
+      }
+
+      .av-cp__stub {
+        gap: 6px;
+        padding: 14px 8px;
+      }
+
+      .av-cp__stub::after {
+        inset-block: 14px;
+      }
+
+      .av-cp__value {
+        font-size: 1.375rem;
+      }
+
+      .av-cp__value-label {
+        padding: 2px 8px;
+        font-size: 0.5625rem;
+        letter-spacing: 0.12em;
+      }
+
+      .av-cp__body {
+        gap: 4px;
+        padding: 16px 14px 14px;
+      }
+
+      .av-cp__title {
+        font-size: 1rem;
+      }
+
+      .av-cp__desc {
+        font-size: 0.75rem;
+        line-height: 1.4;
+      }
+
+      .av-cp__code-row {
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .av-cp__code {
+        padding: 7px 8px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+      }
+
+      .av-cp__copy {
+        width: 38px;
+        min-height: 36px;
+        border-radius: 8px;
+      }
+
+      .av-cp__icon {
+        width: 16px;
+        height: 16px;
+      }
+
+      .av-cp__meta {
+        margin-top: 2px;
+        font-size: 0.6875rem;
+      }
+
+      .av-cp__tip {
+        font-size: 0.6875rem;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-cp--animate .av-cp__item {
+      animation: av-cp-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+
+    .av-cp--animate .av-cp__stub::after {
+      animation: av-cp-march 1.4s linear infinite;
+    }
+
+    .av-cp--animate .av-cp__stub::before {
+      content: '';
+      position: absolute;
+      inset: -20% auto -20% 0;
+      width: 40%;
+      background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.32), transparent);
+      transform: translateX(-320%) skewX(-18deg);
+      animation: av-cp-shine 4s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.6s);
+    }
+
+    .av-cp--animate .av-cp__code {
+      animation: av-cp-ring 3s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.4s);
+    }
+  }
+
+  @keyframes av-cp-in {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+
+  @keyframes av-cp-march {
+    to {
+      background-position: 0 -10px;
+    }
+  }
+
+  @keyframes av-cp-march-x {
+    to {
+      background-position: -10px 0;
+    }
+  }
+
+  @keyframes av-cp-shine {
+    0%,
+    55% {
+      transform: translateX(-320%) skewX(-18deg);
+    }
+
+    100% {
+      transform: translateX(520%) skewX(-18deg);
+    }
+  }
+
+  @keyframes av-cp-ring {
+    50% {
+      background: color-mix(in srgb, var(--av-accent) 13%, var(--av-card));
+    }
+  }
+
+  @keyframes av-cp-pop {
+    40% {
+      transform: scale(1.05);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Coupons",
+  "tag": "div",
+  "class": "av-section",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "paragraph", "content": "Create the same discount code in Shopify Admin > Discounts. This section only displays and copies the code." },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Offers" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Save more on your next order" },
+    { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "Tap a code to copy it and apply it at checkout." },
+    {
+      "type": "select",
+      "id": "heading_alignment",
+      "label": "Heading alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "default": "center"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "carousel", "label": "Carousel" },
+        { "value": "grid", "label": "Grid" }
+      ],
+      "default": "carousel"
+    },
+    { "type": "range", "id": "columns", "label": "Cards on desktop", "info": "Fewer cards are shown automatically on tablets and phones.", "min": 1, "max": 4, "step": 1, "default": 3 },
+    { "type": "checkbox", "id": "show_arrows", "label": "Show arrows", "default": true, "visible_if": "{{ section.settings.layout == 'carousel' }}" },
+    { "type": "checkbox", "id": "show_dots", "label": "Show dots", "default": true, "visible_if": "{{ section.settings.layout == 'carousel' }}" },
+    { "type": "checkbox", "id": "autoplay", "label": "Auto slide", "default": true, "visible_if": "{{ section.settings.layout == 'carousel' }}" },
+    { "type": "range", "id": "autoplay_speed", "label": "Slide every", "min": 2, "max": 10, "step": 1, "unit": "s", "default": 5, "visible_if": "{{ section.settings.layout == 'carousel' and section.settings.autoplay }}" },
+    { "type": "range", "id": "card_radius", "label": "Corner radius", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 18 },
+    { "type": "checkbox", "id": "animate", "label": "Enable animations", "default": true },
+
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "copy_label", "label": "Copy button name", "info": "Read by screen readers.", "default": "Copy code" },
+    { "type": "text", "id": "copied_label", "label": "Copied message", "info": "Shown above the button after copying.", "default": "Copied!" },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "card_color", "label": "Coupon", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "coupon",
+      "name": "Coupon",
+      "settings": [
+        { "type": "text", "id": "value", "label": "Discount", "default": "20%" },
+        { "type": "text", "id": "value_label", "label": "Discount label", "default": "OFF" },
+        { "type": "text", "id": "title", "label": "Title", "default": "Welcome offer" },
+        { "type": "text", "id": "description", "label": "Description", "default": "On your first order above Tk 2,000." },
+        { "type": "text", "id": "code", "label": "Coupon code", "default": "WELCOME20" },
+        { "type": "text", "id": "expiry", "label": "Expiry text", "default": "Valid until 31 Dec" },
+        { "type": "url", "id": "link", "label": "Link" },
+        { "type": "text", "id": "link_label", "label": "Link label", "default": "Shop now" },
+        { "type": "color", "id": "color", "label": "Accent override", "info": "Optional. Overrides the section accent for this coupon." }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Coupons",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "coupon", "settings": { "value": "20%", "value_label": "OFF", "title": "Welcome offer", "description": "On your first order above Tk 2,000.", "code": "WELCOME20", "expiry": "Valid until 31 Dec" } },
+        { "type": "coupon", "settings": { "value": "Tk 500", "value_label": "OFF", "title": "Festive saving", "description": "On orders above Tk 5,000.", "code": "FESTIVE500", "expiry": "Limited time" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,492 @@
+{%- liquid
+  assign s = section.settings
+  assign heading_tag = 'h2'
+  if section.index == 1
+    assign heading_tag = 'h1'
+  endif
+-%}
+
+<section
+  class="av-hero av-hero--{{ s.image_shape }} av-hero--{{ s.image_position }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-hero__inner">
+    <div class="av-hero__content">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-hero__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+
+      {%- if s.heading != blank -%}
+        <{{ heading_tag }} class="av-hero__heading">{{ s.heading }}</{{ heading_tag }}>
+      {%- endif -%}
+
+      {%- if s.text != blank -%}
+        <p class="av-hero__text">{{ s.text | escape }}</p>
+      {%- endif -%}
+
+      {%- if s.button_1_label != blank or s.button_2_label != blank -%}
+        <div class="av-hero__actions">
+          {%- if s.button_1_label != blank -%}
+            <a class="av-hero__btn av-hero__btn--solid" href="{{ s.button_1_link | default: '#' }}">
+              {{ s.button_1_label | escape }}
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          {%- endif -%}
+          {%- if s.button_2_label != blank -%}
+            <a class="av-hero__btn av-hero__btn--line" href="{{ s.button_2_link | default: '#' }}">{{ s.button_2_label | escape }}</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <ul class="av-hero__stats">
+          {%- for block in section.blocks -%}
+            <li class="av-hero__stat" {{ block.shopify_attributes }}>
+              <span class="av-hero__stat-value">{{ block.settings.value | escape }}</span>
+              <span class="av-hero__stat-label">{{ block.settings.label | escape }}</span>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    <div class="av-hero__media">
+      <div class="av-hero__frame">
+        {%- if s.image_main != blank -%}
+          {{
+            s.image_main
+            | image_url: width: 1400
+            | image_tag:
+              loading: 'eager',
+              fetchpriority: 'high',
+              widths: '480, 720, 960, 1200, 1400',
+              sizes: '(min-width: 990px) 46vw, 100vw',
+              class: 'av-hero__img'
+          }}
+        {%- else -%}
+          {{ 'lifestyle-1' | placeholder_svg_tag: 'av-hero__img av-hero__placeholder' }}
+        {%- endif -%}
+      </div>
+
+      {%- if s.image_secondary != blank -%}
+        <div class="av-hero__inset">
+          {{
+            s.image_secondary
+            | image_url: width: 600
+            | image_tag: loading: 'lazy', widths: '240, 360, 480, 600', sizes: '240px', class: 'av-hero__img'
+          }}
+        </div>
+      {%- endif -%}
+
+      {%- if s.card_heading != blank -%}
+        <div class="av-hero__card">
+          <span class="av-hero__card-dot" aria-hidden="true"></span>
+          <div>
+            <p class="av-hero__card-title">{{ s.card_heading | escape }}</p>
+            {%- if s.card_text != blank -%}
+              <p class="av-hero__card-text">{{ s.card_text | escape }}</p>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% style %}
+  .av-hero {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  .av-hero__inner {
+    display: grid;
+    gap: 48px;
+    align-items: center;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-hero__eyebrow::before {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  .av-hero__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .av-hero__heading em {
+    font-style: italic;
+    color: var(--av-accent);
+  }
+
+  .av-hero__text {
+    margin: 24px 0 0;
+    max-width: 34rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+  }
+
+  .av-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 36px;
+  }
+
+  .av-hero__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 28px;
+    border: 1px solid var(--av-fg);
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+  }
+
+  .av-hero__btn--solid {
+    background: var(--av-fg);
+    color: var(--av-bg);
+  }
+
+  .av-hero__btn--solid svg {
+    transition: transform 0.25s ease;
+  }
+
+  .av-hero__btn--line {
+    background: transparent;
+    color: var(--av-fg);
+  }
+
+  .av-hero__btn:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-hero__btn--solid:hover {
+      background: var(--av-accent);
+      border-color: var(--av-accent);
+    }
+
+    .av-hero__btn--solid:hover svg {
+      transform: translateX(4px);
+    }
+
+    .av-hero__btn--line:hover {
+      background: var(--av-fg);
+      color: var(--av-bg);
+    }
+  }
+
+  .av-hero__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    margin: 48px 0 0;
+    padding: 28px 0 0;
+    list-style: none;
+    border-top: 1px solid color-mix(in srgb, var(--av-fg) 14%, transparent);
+  }
+
+  .av-hero__stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .av-hero__stat-value {
+    font-family: var(--font-heading--family);
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .av-hero__stat-label {
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 64%, transparent);
+  }
+
+  .av-hero__media {
+    position: relative;
+    padding-bottom: 28px;
+  }
+
+  .av-hero__frame {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-hero--arch .av-hero__frame {
+    border-radius: 999px 999px 28px 28px;
+  }
+
+  .av-hero--square .av-hero__frame {
+    border-radius: 0;
+  }
+
+  .av-hero__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-hero__placeholder {
+    background: color-mix(in srgb, var(--av-fg) 10%, transparent);
+    fill: color-mix(in srgb, var(--av-fg) 30%, transparent);
+  }
+
+  .av-hero__inset {
+    position: absolute;
+    inset-inline-start: -4%;
+    bottom: 0;
+    width: 38%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 6px solid var(--av-bg);
+    border-radius: 24px;
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.35);
+  }
+
+  .av-hero--arch .av-hero__inset {
+    border-radius: 50%;
+  }
+
+  .av-hero--square .av-hero__inset {
+    border-radius: 0;
+  }
+
+  .av-hero__card {
+    position: absolute;
+    inset-block-start: 8%;
+    inset-inline-end: -2%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 220px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--av-bg) 88%, transparent);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.35);
+  }
+
+  .av-hero__card-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--av-accent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--av-accent) 22%, transparent);
+  }
+
+  .av-hero__card-title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .av-hero__card-text {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  @media (min-width: 990px) {
+    .av-hero__inner {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 80px;
+    }
+
+    .av-hero--right .av-hero__media {
+      order: -1;
+    }
+
+    .av-hero--right .av-hero__inset {
+      inset-inline-start: auto;
+      inset-inline-end: -4%;
+    }
+
+    .av-hero--right .av-hero__card {
+      inset-inline-end: auto;
+      inset-inline-start: -2%;
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-hero__inner {
+      gap: 40px;
+    }
+
+    .av-hero__inset {
+      inset-inline-start: 0;
+      width: 34%;
+    }
+
+    .av-hero__card {
+      inset-inline-end: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-hero__content > * {
+      animation: av-hero-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .av-hero__content > :nth-child(2) { animation-delay: 0.08s; }
+    .av-hero__content > :nth-child(3) { animation-delay: 0.16s; }
+    .av-hero__content > :nth-child(4) { animation-delay: 0.24s; }
+    .av-hero__content > :nth-child(5) { animation-delay: 0.32s; }
+
+    .av-hero__frame {
+      animation: av-hero-reveal 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes av-hero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes av-hero-reveal {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Hero",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "The new glow collection" },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading",
+      "info": "Wrap words in italics to apply the accent color.",
+      "default": "Skin that <em>glows from within</em>"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "Gentle, effective skin care made with nourishing ingredients to cleanse, hydrate and protect your skin every day."
+    },
+    { "type": "text", "id": "button_1_label", "label": "Primary button label", "default": "Shop the collection" },
+    { "type": "url", "id": "button_1_link", "label": "Primary button link" },
+    { "type": "text", "id": "button_2_label", "label": "Secondary button label", "default": "Our story" },
+    { "type": "url", "id": "button_2_link", "label": "Secondary button link" },
+
+    { "type": "header", "content": "Images" },
+    { "type": "image_picker", "id": "image_main", "label": "Main image" },
+    { "type": "image_picker", "id": "image_secondary", "label": "Overlay image" },
+    {
+      "type": "select",
+      "id": "image_shape",
+      "label": "Image shape",
+      "options": [
+        { "value": "arch", "label": "Arch" },
+        { "value": "rounded", "label": "Rounded" },
+        { "value": "square", "label": "Square" }
+      ],
+      "default": "arch"
+    },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "left", "label": "Right of content" },
+        { "value": "right", "label": "Left of content" }
+      ],
+      "default": "left"
+    },
+
+    { "type": "header", "content": "Floating card" },
+    { "type": "text", "id": "card_heading", "label": "Heading", "default": "Free delivery" },
+    { "type": "text", "id": "card_text", "label": "Text", "default": "On orders over ৳5,000" },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 32 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "stat",
+      "name": "Stat",
+      "limit": 3,
+      "settings": [
+        { "type": "text", "id": "value", "label": "Value", "default": "12k+" },
+        { "type": "text", "id": "label", "label": "Label", "default": "Happy customers" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Hero",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "stat", "settings": { "value": "12k+", "label": "Happy customers" } },
+        { "type": "stat", "settings": { "value": "4.9/5", "label": "Average rating" } },
+        { "type": "stat", "settings": { "value": "500+", "label": "Unique pieces" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

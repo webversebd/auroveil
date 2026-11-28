@@ -1,0 +1,143 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "header": {
+      "type": "av-page-header",
+      "settings": {
+        "eyebrow": "About us",
+        "subtitle": "The story behind every formula we bring to your routine.",
+        "show_breadcrumb": true,
+        "home_label": "Home",
+        "layout": "centered",
+        "image_radius": 24,
+        "background_color": "#f9f3e3",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 40,
+        "padding_bottom": 40
+      }
+    },
+    "story": {
+      "type": "av-about-story",
+      "blocks": {
+        "s1": {
+          "type": "stat",
+          "settings": {
+            "value": "10+",
+            "label": "Years of care"
+          }
+        },
+        "s2": {
+          "type": "stat",
+          "settings": {
+            "value": "5k+",
+            "label": "Happy customers"
+          }
+        },
+        "s3": {
+          "type": "stat",
+          "settings": {
+            "value": "100%",
+            "label": "Quality checked"
+          }
+        }
+      },
+      "block_order": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "settings": {
+        "eyebrow": "Our story",
+        "heading": "Made with care for the skin you live in",
+        "text": "<p>We began with a simple idea: skin care should feel personal. Every formula we create uses nourishing, skin-friendly ingredients chosen for how gently and effectively they work.</p><p>From the first formula to the final bottle, we care about the details so you can enjoy a routine that truly feels like yours.</p>",
+        "button_label": "Shop the collection",
+        "button_link": "",
+        "image": "shopify://shop_images/672681499_122305537712032211_6918006572740282314_n.jpg",
+        "image_side": "left",
+        "image_radius": 24,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_page_content_EGWK4z": {
+      "type": "av-page-content",
+      "name": "AV Page content",
+      "settings": {
+        "width": "wide",
+        "text_align": "justify",
+        "text_size": 16,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "values": {
+      "type": "av-values",
+      "blocks": {
+        "v1": {
+          "type": "value",
+          "settings": {
+            "icon": "hand",
+            "title": "Handcrafted",
+            "text": "Made with care and attention to every detail."
+          }
+        },
+        "v2": {
+          "type": "value",
+          "settings": {
+            "icon": "leaf",
+            "title": "Skin-loving ingredients",
+            "text": "Botanical, skin-friendly ingredients chosen for gentle, effective care."
+          }
+        },
+        "v3": {
+          "type": "value",
+          "settings": {
+            "icon": "truck",
+            "title": "Careful delivery",
+            "text": "Packed with care and delivered safely to your door."
+          }
+        }
+      },
+      "block_order": [
+        "v1",
+        "v2",
+        "v3"
+      ],
+      "settings": {
+        "eyebrow": "What we stand for",
+        "heading": "Formulated for real skin",
+        "subheading": "",
+        "heading_alignment": "center",
+        "columns": 3,
+        "card_radius": 22,
+        "background_color": "#f9f3e3",
+        "card_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    }
+  },
+  "order": [
+    "header",
+    "story",
+    "av_page_content_EGWK4z",
+    "values"
+  ]
+}

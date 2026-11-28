@@ -1,0 +1,1117 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "av_banner_slider_cXmGaE": {
+      "type": "av-banner-slider",
+      "blocks": {
+        "banner_4NDGgc": {
+          "type": "banner",
+          "settings": {
+            "image_desktop": "shopify://shop_images/Gemini_Generated_Image_rq2htrq2htrq2htr_ef1d0e5d-506e-44dd-a245-32f36e528d93.jpg",
+            "link": "shopify://collections/new-arrivals",
+            "alt": "",
+            "eyebrow": "Dermatologist-Approved Care",
+            "heading": "Restore Your Skin’s Natural Glow",
+            "subheading": "",
+            "button_label": "Explore Now",
+            "button_link": "shopify://collections/new-arrivals",
+            "button_style": "primary",
+            "button_bg": "",
+            "button_fg": "",
+            "button_hover": "",
+            "custom_radius": false,
+            "button_radius": 12,
+            "text_width": 600,
+            "text_align": "left",
+            "vertical_align": "middle",
+            "text_color": "#ffffff",
+            "overlay_opacity": 0,
+            "show_on_mobile": false
+          }
+        },
+        "banner_GWM3BK": {
+          "type": "banner",
+          "disabled": true,
+          "settings": {
+            "image_desktop": "shopify://shop_images/Sllider-3.jpg",
+            "link": "",
+            "alt": "",
+            "eyebrow": "Dermatologist-Approved Care",
+            "heading": "Restore Your Skin’s Natural Glow",
+            "subheading": "",
+            "button_label": "Explore Now",
+            "button_link": "",
+            "button_style": "primary",
+            "button_bg": "",
+            "button_fg": "",
+            "button_hover": "",
+            "custom_radius": false,
+            "button_radius": 12,
+            "text_width": 600,
+            "text_align": "left",
+            "vertical_align": "middle",
+            "text_color": "#ffffff",
+            "overlay_opacity": 0,
+            "show_on_mobile": false
+          }
+        },
+        "banner_DmaxnE": {
+          "type": "banner",
+          "disabled": true,
+          "settings": {
+            "image_desktop": "shopify://shop_images/Sllider-4_3ef37aea-7a3c-464c-be88-6523b0b7aa5d.jpg",
+            "link": "",
+            "alt": "",
+            "eyebrow": "Your Daily Skincare",
+            "heading": "Find Your Perfect Cleanser",
+            "subheading": "",
+            "button_label": "Shop Now",
+            "button_link": "shopify://collections/skin-care",
+            "button_style": "solid",
+            "button_bg": "{{ settings.color_palette.color3 }}",
+            "button_fg": "{{ settings.color_palette.background }}",
+            "button_hover": "",
+            "custom_radius": true,
+            "button_radius": 40,
+            "text_width": 430,
+            "text_align": "left",
+            "vertical_align": "middle",
+            "text_color": "{{ settings.color_palette.color3 }}",
+            "overlay_opacity": 0,
+            "show_on_mobile": false
+          }
+        },
+        "banner_kLkKNn": {
+          "type": "banner",
+          "settings": {
+            "image_desktop": "shopify://shop_images/Sllider-5.jpg",
+            "link": "shopify://collections/aveeno",
+            "alt": "",
+            "eyebrow": "Baby Essentials",
+            "heading": "Aveeno Baby Care Collection",
+            "subheading": "",
+            "button_label": "Shop Now",
+            "button_link": "shopify://collections/aveeno",
+            "button_style": "solid",
+            "button_bg": "#28275a",
+            "button_fg": "{{ settings.color_palette.background }}",
+            "button_hover": "#88aed4",
+            "custom_radius": false,
+            "button_radius": 12,
+            "text_width": 600,
+            "text_align": "left",
+            "vertical_align": "middle",
+            "text_color": "#28275a",
+            "overlay_opacity": 0,
+            "show_on_mobile": false
+          }
+        }
+      },
+      "block_order": [
+        "banner_4NDGgc",
+        "banner_GWM3BK",
+        "banner_DmaxnE",
+        "banner_kLkKNn"
+      ],
+      "name": "AV Banner slider",
+      "settings": {
+        "section_width": "page-width",
+        "height_mode": "fixed",
+        "height_desktop": 450,
+        "height_tablet": 350,
+        "height_mobile": 180,
+        "corner_radius": 12,
+        "slide_gap": 0,
+        "heading_size": "medium",
+        "text_animation": "fade-up",
+        "autoplay": true,
+        "autoplay_speed": 5,
+        "show_dots": true,
+        "accent_color": "#eaa63c",
+        "dot_inactive_color": "#ffffff",
+        "show_arrows": true,
+        "fast_load": false,
+        "background_color": "",
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
+    },
+    "av_collection_list_H66yrj": {
+      "type": "av-collection-list",
+      "blocks": {
+        "collection_cRjkqw": {
+          "type": "collection",
+          "settings": {
+            "collection": "face-care",
+            "title": ""
+          }
+        },
+        "collection_8WNPiY": {
+          "type": "collection",
+          "settings": {
+            "collection": "body-care",
+            "title": ""
+          }
+        },
+        "collection_cRiwRK": {
+          "type": "collection",
+          "settings": {
+            "collection": "hair-care",
+            "title": ""
+          }
+        },
+        "collection_qRDRQx": {
+          "type": "collection",
+          "settings": {
+            "collection": "baby-care",
+            "title": ""
+          }
+        },
+        "collection_WF94kK": {
+          "type": "collection",
+          "settings": {
+            "collection": "combo-offer",
+            "title": ""
+          }
+        }
+      },
+      "block_order": [
+        "collection_cRjkqw",
+        "collection_8WNPiY",
+        "collection_cRiwRK",
+        "collection_qRDRQx",
+        "collection_WF94kK"
+      ],
+      "name": "AV Collection list",
+      "settings": {
+        "eyebrow": "Shop by concern",
+        "heading": "Browse our collections",
+        "subheading": "",
+        "heading_alignment": "left",
+        "show_view_all": true,
+        "view_all_label": "View all",
+        "view_all_link": "",
+        "layout": "bento",
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "image_ratio": "tall",
+        "autoplay": false,
+        "autoplay_speed": 4,
+        "pause_on_hover": true,
+        "card_style": "overlay",
+        "card_radius": 18,
+        "show_count": true,
+        "count_label": "products",
+        "count_label_one": "product",
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_collection_tabs_sk1n7y": {
+      "type": "av-collection-tabs",
+      "blocks": {
+        "tab_bKqVaK": {
+          "type": "tab",
+          "settings": {
+            "collection": "all-skin-type",
+            "label": "All Skin Type",
+            "see_all_url": ""
+          }
+        },
+        "tab_oily": {
+          "type": "tab",
+          "settings": {
+            "collection": "oily-skin",
+            "label": "Oily skin",
+            "see_all_url": ""
+          }
+        },
+        "tab_dry": {
+          "type": "tab",
+          "settings": {
+            "collection": "dry-skin",
+            "label": "Dry skin",
+            "see_all_url": ""
+          }
+        },
+        "tab_combination": {
+          "type": "tab",
+          "settings": {
+            "collection": "combination-skin",
+            "label": "Combination skin",
+            "see_all_url": ""
+          }
+        },
+        "tab_sensitive": {
+          "type": "tab",
+          "settings": {
+            "collection": "sensitive-skin",
+            "label": "Sensitive skin",
+            "see_all_url": ""
+          }
+        },
+        "tab_normal": {
+          "type": "tab",
+          "settings": {
+            "collection": "normal-skin",
+            "label": "Normal skin",
+            "see_all_url": ""
+          }
+        }
+      },
+      "block_order": [
+        "tab_bKqVaK",
+        "tab_oily",
+        "tab_dry",
+        "tab_combination",
+        "tab_sensitive",
+        "tab_normal"
+      ],
+      "settings": {
+        "eyebrow": "Shop by skin type",
+        "heading": "Find your skin match",
+        "subheading": "Pick your skin type and see the products made for it.",
+        "heading_align": "left",
+        "see_all_label": "See all",
+        "tab_style": "pill",
+        "products_to_show": 8,
+        "image_ratio": "square",
+        "card_radius": 18,
+        "show_quick_add": true,
+        "show_second_image": true,
+        "show_vendor": false,
+        "from_label": "From",
+        "sold_out_label": "Sold out",
+        "badge_type": "percent",
+        "sale_label": "Sale",
+        "save_prefix": "Save",
+        "show_savings_line": true,
+        "layout": "slider",
+        "show_arrows": true,
+        "gap": 20,
+        "per_desktop": 4,
+        "per_tablet": 3,
+        "per_mobile": 1.5,
+        "grid_desktop": 4,
+        "grid_tablet": 3,
+        "grid_mobile": 2,
+        "accent_color": "",
+        "text_color": "",
+        "sale_color": "#94640f",
+        "sale_text_color": "#ffffff",
+        "background_color": "",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_featured_collection_qGKaAB": {
+      "type": "av-featured-collection",
+      "name": "AV Featured collection",
+      "settings": {
+        "collection": "trending",
+        "products_to_show": 8,
+        "eyebrow": "Curated for you",
+        "heading": "Trending Now",
+        "subheading": "",
+        "heading_alignment": "left",
+        "show_view_all": true,
+        "view_all_label": "View all",
+        "view_all_link": "",
+        "show_bottom_button": false,
+        "button_label": "View All",
+        "button_link": "",
+        "layout": "carousel",
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "mobile_scroll": false,
+        "autoplay": true,
+        "autoplay_speed": 3,
+        "pause_on_hover": true,
+        "image_ratio": "square",
+        "card_radius": 12,
+        "show_quick_add": true,
+        "show_second_image": true,
+        "show_vendor": false,
+        "from_label": "From",
+        "sold_out_label": "Sold out",
+        "show_sale_badge": true,
+        "badge_type": "percent",
+        "sale_label": "Sale",
+        "save_prefix": "Save",
+        "show_savings_line": true,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "sale_color": "#94640f",
+        "sale_text_color": "#ffffff",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_coupons_PQWddM": {
+      "type": "av-coupons",
+      "blocks": {
+        "coupon_gmp6Dj": {
+          "type": "coupon",
+          "settings": {
+            "value": "5%",
+            "value_label": "OFF",
+            "title": "Welcome offer",
+            "description": "Get 5% OFF on Your First Order!",
+            "code": "WELCOME5",
+            "expiry": "Valid until 31 November",
+            "link": "",
+            "link_label": "Shop now",
+            "color": ""
+          }
+        },
+        "coupon_EPRwUP": {
+          "type": "coupon",
+          "settings": {
+            "value": "10%",
+            "value_label": "OFF",
+            "title": "Winter Offer",
+            "description": "Enjoy 10% OFF when you shop for more than 5,000 this winter!",
+            "code": "WINTER10",
+            "expiry": "Limited Time Offer",
+            "link": "",
+            "link_label": "Shop now",
+            "color": ""
+          }
+        },
+        "coupon_Kn4acn": {
+          "type": "coupon",
+          "settings": {
+            "value": "15%",
+            "value_label": "OFF",
+            "title": "Bundle Offer",
+            "description": "Get 15% OFF When You Buy 5 Products Together!",
+            "code": "BUY5SAVE15",
+            "expiry": "Limited time",
+            "link": "",
+            "link_label": "Shop now",
+            "color": ""
+          }
+        },
+        "coupon_xMzmQM": {
+          "type": "coupon",
+          "settings": {
+            "value": "20%",
+            "value_label": "OFF",
+            "title": "VIP EXCLUSIVE",
+            "description": "On Orders Above 10,000!",
+            "code": "VIP20",
+            "expiry": "Valid until 31 Dec",
+            "link": "",
+            "link_label": "Shop now",
+            "color": ""
+          }
+        }
+      },
+      "block_order": [
+        "coupon_gmp6Dj",
+        "coupon_EPRwUP",
+        "coupon_Kn4acn",
+        "coupon_xMzmQM"
+      ],
+      "name": "AV Coupons",
+      "settings": {
+        "eyebrow": "Offers",
+        "heading": "Save more on your next order",
+        "subheading": "Tap a code to copy it and apply it at checkout.",
+        "heading_alignment": "left",
+        "layout": "carousel",
+        "columns": 3,
+        "show_arrows": true,
+        "show_dots": true,
+        "autoplay": true,
+        "autoplay_speed": 5,
+        "card_radius": 18,
+        "animate": true,
+        "copy_label": "Copy code",
+        "copied_label": "Copied!",
+        "background_color": "#f9f3e3",
+        "card_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_banner_slider_qgWijR": {
+      "type": "av-banner-slider",
+      "blocks": {
+        "banner_HYHTLe": {
+          "type": "banner",
+          "settings": {
+            "image_desktop": "shopify://shop_images/auroveil-Banner.jpg",
+            "link": "",
+            "alt": "",
+            "eyebrow": "",
+            "heading": "Glow Naturally",
+            "subheading": "Gentle, effective skin care crafted with nourishing botanicals for healthy, radiant skin.",
+            "button_label": "Shop Now",
+            "button_link": "#",
+            "button_style": "solid",
+            "button_bg": "",
+            "button_fg": "",
+            "button_hover": "",
+            "custom_radius": false,
+            "button_radius": 12,
+            "text_width": 480,
+            "text_align": "left",
+            "vertical_align": "middle",
+            "text_color": "#ffffff",
+            "overlay_opacity": 10,
+            "show_on_mobile": true
+          }
+        }
+      },
+      "block_order": [
+        "banner_HYHTLe"
+      ],
+      "name": "AV Banner slider",
+      "settings": {
+        "section_width": "page-width",
+        "height_mode": "fixed",
+        "height_desktop": 450,
+        "height_tablet": 350,
+        "height_mobile": 150,
+        "corner_radius": 24,
+        "slide_gap": 0,
+        "heading_size": "medium",
+        "text_animation": "fade-up",
+        "autoplay": true,
+        "autoplay_speed": 5,
+        "show_dots": true,
+        "accent_color": "#4d5a3a",
+        "dot_inactive_color": "#ffffff",
+        "show_arrows": false,
+        "fast_load": false,
+        "background_color": "",
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
+    },
+    "av_featured_collection_dQPPpa": {
+      "type": "av-featured-collection",
+      "name": "AV Featured collection",
+      "settings": {
+        "collection": "new-arrivals",
+        "products_to_show": 8,
+        "eyebrow": "Curated for you",
+        "heading": "",
+        "subheading": "",
+        "heading_alignment": "left",
+        "show_view_all": true,
+        "view_all_label": "View all",
+        "view_all_link": "",
+        "show_bottom_button": true,
+        "button_label": "Explore all products",
+        "button_link": "",
+        "layout": "grid",
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "mobile_scroll": false,
+        "autoplay": false,
+        "autoplay_speed": 4,
+        "pause_on_hover": true,
+        "image_ratio": "square",
+        "card_radius": 18,
+        "show_quick_add": true,
+        "show_second_image": true,
+        "show_vendor": false,
+        "from_label": "From",
+        "sold_out_label": "Sold out",
+        "show_sale_badge": true,
+        "badge_type": "percent",
+        "sale_label": "Sale",
+        "save_prefix": "Save",
+        "show_savings_line": true,
+        "background_color": "{{ settings.color_palette.background }}",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "sale_color": "#94640f",
+        "sale_text_color": "#ffffff",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_offer_countdown_EGBcAe": {
+      "type": "av-offer-countdown",
+      "name": "AV Offer countdown",
+      "settings": {
+        "eyebrow": "Limited time offer",
+        "heading": "Welcome Offer",
+        "text": "Get 5% OFF on Your First Order!",
+        "badge": "Flat 5% off",
+        "product": "",
+        "show_price": false,
+        "end_date": "2026-11-31T23:59",
+        "timezone": "+06:00",
+        "expired_behavior": "message",
+        "expired_message": "This offer has ended. Stay tuned for the next one.",
+        "days_label": "Days",
+        "hours_label": "Hours",
+        "minutes_label": "Mins",
+        "seconds_label": "Secs",
+        "show_coupon": true,
+        "coupon_code": "WELCOME5",
+        "coupon_label": "",
+        "show_copy": true,
+        "copy_label": "Copy",
+        "copied_label": "Copied!",
+        "button_label": "Shop the sale",
+        "button_link": "shopify://collections/new-arrivals",
+        "image": "shopify://shop_images/ef3d9d35fd11f8ff037ae62bb1c82438_e137cd5b-e055-4970-a7ae-b6978cd3dd57.jpg",
+        "image_position": "left",
+        "panel_radius": 28,
+        "background_color": "#f9f3e3",
+        "panel_color": "#2f3524",
+        "text_color": "#f9f3e3",
+        "accent_color": "#d99a38",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_ugc_video_34qcj9": {
+      "type": "av-ugc-video",
+      "blocks": {
+        "video_card_646Awk": {
+          "type": "video_card",
+          "settings": {
+            "video": "shopify://files/videos/AQMBbcb-MVXWWffShFLm_6-IJ_bEBv8xjG_HA4WgWnpXVhGuynxjzyRQOzPVeR4WQ5tBchWUxz3VbMrnAtLbgh_giMKDIHbGxuA.mp4",
+            "product": "aveeno-baby-calming-comfort-lotion-227g"
+          }
+        },
+        "video_card_8MqwNM": {
+          "type": "video_card",
+          "settings": {
+            "video": "shopify://files/videos/0c3cc457df964fcf423067a5a60079e0_720w.mp4",
+            "product": "aveeno-daily-moisturizing-body-lotion-prebiotic-oat-71g"
+          }
+        },
+        "video_card_3gWyMP": {
+          "type": "video_card",
+          "settings": {
+            "video": "shopify://files/videos/a339509db32e99c634de9d98a3c3e211_720w.mp4",
+            "product": "care-plus-20-icaridin-insect-repellent-spray-200ml"
+          }
+        },
+        "video_card_CGefTN": {
+          "type": "video_card",
+          "settings": {
+            "video": "shopify://files/videos/0b247223bf4b674e1eddf37bb8349c54_720w.mp4",
+            "product": "equate-head-to-toe-baby-wash-600ml"
+          }
+        },
+        "video_card_BWQnC6": {
+          "type": "video_card",
+          "settings": {
+            "video": "shopify://files/videos/2dd7294cd5733a943b317d36f7d78c32_720w.mp4",
+            "product": "glysomed-moisturizing-hand-cream-for-dry-skin-75ml"
+          }
+        }
+      },
+      "block_order": [
+        "video_card_646Awk",
+        "video_card_8MqwNM",
+        "video_card_3gWyMP",
+        "video_card_CGefTN",
+        "video_card_BWQnC6"
+      ],
+      "name": "AV UGC Video",
+      "settings": {
+        "eyebrow": "Real routines",
+        "heading": "Shared by our community",
+        "subheading": "Short videos from customers who put Auroveil to work in their daily routine.",
+        "section_width": "full",
+        "product_position": "inside",
+        "scale_mode": "center_featured",
+        "side_scale": 0.8,
+        "fixed_gap": 16,
+        "card_overlap": 40,
+        "card_radius": 24,
+        "show_arrows": true,
+        "autoplay": true,
+        "start_muted": true,
+        "loop": true,
+        "auto_rotate": false,
+        "rotate_mode": "timer",
+        "rotate_speed": 5,
+        "background_color": "",
+        "text_color": "",
+        "accent_color": "",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_testimonials_kMJ4T8": {
+      "type": "av-testimonials",
+      "blocks": {
+        "review_i9MTbB": {
+          "type": "review",
+          "settings": {
+            "quote": "Product ta honestly onek valo legeche! Packaging was so সুন্দর, quality নিয়েও খুব satisfied.",
+            "rating": 5,
+            "name": "Nusrat Jahan",
+            "location": "Dhaka",
+            "verified": true
+          }
+        },
+        "review_CThggM": {
+          "type": "review",
+          "settings": {
+            "quote": "First time Auroveil থেকে order করলাম। Product quality and packaging দুটোই amazing!",
+            "rating": 5,
+            "name": "Sadia Rahman",
+            "location": "Chattogram",
+            "verified": true
+          }
+        },
+        "review_RarnWT": {
+          "type": "review",
+          "settings": {
+            "quote": "অনেকদিন ধরে এমন একটা product খুঁজছিলাম। Finally পেয়ে গেলাম! Really loved it.",
+            "rating": 5,
+            "name": "Mehzabin Noor",
+            "location": "Uttara, Dhaka",
+            "verified": true
+          }
+        },
+        "review_pbTWfN": {
+          "type": "review",
+          "settings": {
+            "quote": "খুব সুন্দর একটা experience ছিল। Product ta just perfect, definitely আবার order করবো.",
+            "rating": 5,
+            "name": "Tasmia Ahmed",
+            "location": "Sylhet",
+            "verified": true
+          }
+        },
+        "review_LEzUzh": {
+          "type": "review",
+          "settings": {
+            "quote": "Packaging দেখে সত্যিই impressed! ছবির মতোই পেয়েছি। Overall very satisfied.",
+            "rating": 5,
+            "name": "Farzana Islam",
+            "location": "Mirpur, Dhaka",
+            "verified": true
+          }
+        },
+        "review_Vf4iEz": {
+          "type": "review",
+          "settings": {
+            "quote": "Product ta use kore বেশ ভালো লাগছে। Texture is really nice. Highly recommended!",
+            "rating": 5,
+            "name": "Samia Akter",
+            "location": "Narayanganj",
+            "verified": true
+          }
+        },
+        "review_HFDxJC": {
+          "type": "review",
+          "settings": {
+            "quote": "অনলাইনে skincare order করে এত ভালো experience হবে ভাবিনি। Thank you Auroveil!",
+            "rating": 5,
+            "name": "Arifa Sultana",
+            "location": "Dhanmondi, Dhaka",
+            "verified": true
+          }
+        },
+        "review_j3Vpmw": {
+          "type": "review",
+          "settings": {
+            "quote": "Quality, packaging সবকিছুই সুন্দর ছিল। It's definitely worth trying!",
+            "rating": 5,
+            "name": "Lamia Chowdhury",
+            "location": "Khulna",
+            "verified": true
+          }
+        },
+        "review_fUVDKV": {
+          "type": "review",
+          "settings": {
+            "quote": "প্রোডাক্টটা হাতে পেয়ে অনেক ভালো লেগেছে। Such a beautiful shopping experience!",
+            "rating": 5,
+            "name": "Muntaha Rahman",
+            "location": "Rajshahi",
+            "verified": true
+          }
+        },
+        "review_QKdXxB": {
+          "type": "review",
+          "settings": {
+            "quote": "Already loving my purchase! Auroveil is definitely on my favourite list.",
+            "rating": 5,
+            "name": "Ishrat Jahan",
+            "location": "Bashundhara, Dhaka",
+            "verified": true
+          }
+        }
+      },
+      "block_order": [
+        "review_i9MTbB",
+        "review_CThggM",
+        "review_RarnWT",
+        "review_pbTWfN",
+        "review_LEzUzh",
+        "review_Vf4iEz",
+        "review_HFDxJC",
+        "review_j3Vpmw",
+        "review_fUVDKV",
+        "review_QKdXxB"
+      ],
+      "name": "AV Testimonials",
+      "settings": {
+        "eyebrow": "Kind words",
+        "heading": "Loved by skin across Bangladesh",
+        "rating_value": "4.9",
+        "rating_label": "Based on 100+ reviews",
+        "card_style": "solid",
+        "columns_desktop": 3,
+        "card_radius": 20,
+        "autoplay": true,
+        "autoplay_speed": 5,
+        "verified_label": "Verified buyer",
+        "background_color": "#f9f3e3",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "star_color": "#e0a526",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_brand_logos_MH7dpP": {
+      "type": "av-brand-logos",
+      "blocks": {
+        "brand_D8irqM": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/aveeno-logo.png",
+            "name": "Aveeno",
+            "link": "shopify://collections/aveeno"
+          }
+        },
+        "brand_PKcfCR": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/st-ives-logo.png",
+            "name": "St. Ives",
+            "link": "shopify://collections/st-ives"
+          }
+        },
+        "brand_3FPfV6": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Dove-logo.png",
+            "name": "Dove",
+            "link": "shopify://collections/dove"
+          }
+        },
+        "brand_abagDY": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Colgate-logo.png",
+            "name": "Colgate",
+            "link": "shopify://collections/colgate"
+          }
+        },
+        "brand_EEwcxC": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Cetaphil-logo.png",
+            "name": "Cetaphil",
+            "link": "shopify://collections/cetaphil"
+          }
+        },
+        "brand_NWzThf": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Axe-logo.png",
+            "name": "Axe",
+            "link": "shopify://collections/axe"
+          }
+        },
+        "brand_6YjA3q": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Johnsons-baby-logo.png",
+            "name": "Johnson's Baby",
+            "link": "shopify://collections/johnsons-baby"
+          }
+        },
+        "brand_jzptVU": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Equate-logo.png",
+            "name": "",
+            "link": "shopify://collections/equate"
+          }
+        },
+        "brand_ixpR4E": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Huggies-logo.png",
+            "name": "Huggies",
+            "link": "shopify://collections/huggies"
+          }
+        },
+        "brand_UdgPpx": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Care-Plus-logo.png",
+            "name": "Care Plus",
+            "link": "shopify://collections/care-plus"
+          }
+        },
+        "brand_yzW9gd": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/pennaten-logo_c08325df-c55d-43fb-a64e-8088839630f5.png",
+            "name": "Penaten",
+            "link": "shopify://collections/penaten"
+          }
+        },
+        "brand_LadVeb": {
+          "type": "brand",
+          "settings": {
+            "image": "shopify://shop_images/Care-brars-logo.png",
+            "name": "Care Bears",
+            "link": "shopify://collections/care-bears"
+          }
+        }
+      },
+      "block_order": [
+        "brand_D8irqM",
+        "brand_PKcfCR",
+        "brand_3FPfV6",
+        "brand_abagDY",
+        "brand_EEwcxC",
+        "brand_NWzThf",
+        "brand_6YjA3q",
+        "brand_jzptVU",
+        "brand_ixpR4E",
+        "brand_UdgPpx",
+        "brand_yzW9gd",
+        "brand_LadVeb"
+      ],
+      "name": "AV Brand Logos",
+      "settings": {
+        "eyebrow": "Brands",
+        "heading": "Our partners",
+        "subheading": "",
+        "heading_align": "left",
+        "see_all_label": "See all",
+        "see_all_url": "",
+        "card_style": "outlined",
+        "card_shape": "landscape",
+        "card_radius": 16,
+        "logo_width": 80,
+        "logo_height": 70,
+        "show_names": false,
+        "grayscale": false,
+        "section_width": "page",
+        "layout": "grid",
+        "gap": 16,
+        "columns_desktop": 6,
+        "columns_tablet": 4,
+        "columns_mobile": 3,
+        "show_arrows": true,
+        "autoplay": false,
+        "autoplay_interval": 3,
+        "autoplay_loop": "restart",
+        "accent_color": "#4d5a3a",
+        "text_color": "",
+        "card_color": "",
+        "background_color": "",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_gallery_i7kLDh": {
+      "type": "av-gallery",
+      "blocks": {
+        "image_Tnyy3Q": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/71e9NhYOjSL.jpg",
+            "caption": "Table",
+            "link": "#",
+            "size": "tall"
+          }
+        },
+        "image_UHBN3V": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/imgi_2_e9108ebb-723d-49f1-aa51-3af389c56268.d2f560cb2f58f768c1a5341ab75528de.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        },
+        "image_U6KHFb": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/image_ac25ae4a-101a-47c4-b7b1-c6257b1621c4.png",
+            "caption": "",
+            "link": "",
+            "size": "wide"
+          }
+        },
+        "image_DT6MVR": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/Gemini_Generated_Image_htt0ovhtt0ovhtt0.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        },
+        "image_NxE6pw": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/90e3ea72ec2df75bb7319c63d70d0082.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        },
+        "image_FkqfTh": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/imgi_2_St.IvesBHAExfoliantGreenTea_BambooFaceScrub170g_fcf0506d-0011-47a4-b365-dfe81459f487.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        },
+        "image_XfTrG9": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/imgi_58_8720181652868_T2.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        },
+        "image_TnVUxe": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/7458c0a00e0ada7a57c16c6a1621a44e.jpg",
+            "caption": "",
+            "link": "",
+            "size": "normal"
+          }
+        }
+      },
+      "block_order": [
+        "image_Tnyy3Q",
+        "image_UHBN3V",
+        "image_U6KHFb",
+        "image_DT6MVR",
+        "image_NxE6pw",
+        "image_FkqfTh",
+        "image_XfTrG9",
+        "image_TnVUxe"
+      ],
+      "name": "AV Gallery",
+      "settings": {
+        "eyebrow": "@auroveilofficial",
+        "heading": "Real skin, real glow",
+        "text": "See how our customers add their favourite Auroveil products to their daily routine.",
+        "button_label": "Follow us on Instagram",
+        "button_link": "https://www.instagram.com/auroveilofficial",
+        "show_icon": true,
+        "layout": "grid",
+        "columns_desktop": 4,
+        "gap": 12,
+        "image_radius": 16,
+        "background_color": "#ffffff",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 56,
+        "padding_bottom": 56
+      }
+    },
+    "av_trust_bar_cHngqQ": {
+      "type": "av-trust-bar",
+      "blocks": {
+        "item_rMcx8F": {
+          "type": "item",
+          "settings": {
+            "icon": "truck",
+            "title": "Fast delivery",
+            "text": "Across Bangladesh in 2–4 days"
+          }
+        },
+        "item_8jkmzH": {
+          "type": "item",
+          "settings": {
+            "icon": "cash",
+            "title": "Cash on delivery",
+            "text": "Pay when your order arrives"
+          }
+        },
+        "item_hEiyE8": {
+          "type": "item",
+          "settings": {
+            "icon": "return",
+            "title": "Easy returns",
+            "text": "7-day hassle-free exchange"
+          }
+        },
+        "item_EQetpY": {
+          "type": "item",
+          "settings": {
+            "icon": "shield",
+            "title": "Quality assured",
+            "text": "Authentic, quality-checked products"
+          }
+        }
+      },
+      "block_order": [
+        "item_rMcx8F",
+        "item_8jkmzH",
+        "item_hEiyE8",
+        "item_EQetpY"
+      ],
+      "name": "AV Trust bar",
+      "settings": {
+        "style": "divided",
+        "section_width": "page",
+        "background_color": "{{ settings.color_palette.color2 }}",
+        "text_color": "#2f3524",
+        "accent_color": "#4d5a3a",
+        "padding_top": 32,
+        "padding_bottom": 32
+      }
+    }
+  },
+  "order": [
+    "av_banner_slider_cXmGaE",
+    "av_collection_list_H66yrj",
+    "av_collection_tabs_sk1n7y",
+    "av_featured_collection_qGKaAB",
+    "av_coupons_PQWddM",
+    "av_banner_slider_qgWijR",
+    "av_featured_collection_dQPPpa",
+    "av_offer_countdown_EGBcAe",
+    "av_ugc_video_34qcj9",
+    "av_testimonials_kMJ4T8",
+    "av_brand_logos_MH7dpP",
+    "av_gallery_i7kLDh",
+    "av_trust_bar_cHngqQ"
+  ]
+}

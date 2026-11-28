@@ -1,0 +1,397 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  class="av-gl av-gl--{{ s.layout }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.image_radius }}px;
+    --av-gap: {{ s.gap }}px;
+    --av-cols: {{ s.columns_desktop }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-gl__inner">
+    <header class="av-gl__header">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-gl__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if s.heading != blank -%}
+        <h2 class="av-gl__heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if s.text != blank -%}
+        <p class="av-gl__text">{{ s.text | escape }}</p>
+      {%- endif -%}
+    </header>
+
+    {%- if section.blocks.size > 0 -%}
+      <ul class="av-gl__grid">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign b = block.settings
+            assign tag = 'div'
+            if b.link != blank
+              assign tag = 'a'
+            endif
+          -%}
+          <li class="av-gl__item av-gl__item--{{ b.size }}" {{ block.shopify_attributes }}>
+            <{{ tag }} class="av-gl__tile" {% if b.link != blank %}href="{{ b.link }}"{% endif %}>
+              {%- if b.image != blank -%}
+                {{
+                  b.image
+                  | image_url: width: 900
+                  | image_tag:
+                    loading: 'lazy',
+                    widths: '300, 450, 600, 900',
+                    sizes: '(min-width: 990px) 24vw, 50vw',
+                    class: 'av-gl__img'
+                }}
+              {%- else -%}
+                {%- assign placeholder = forloop.index | modulo: 2 | plus: 1 | prepend: 'lifestyle-' -%}
+                {{ placeholder | placeholder_svg_tag: 'av-gl__img av-gl__placeholder' }}
+              {%- endif -%}
+
+              <span class="av-gl__overlay">
+                <span class="av-gl__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
+                </span>
+                {%- if b.caption != blank -%}
+                  <span class="av-gl__caption">{{ b.caption | escape }}</span>
+                {%- endif -%}
+              </span>
+            </{{ tag }}>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+
+    {%- if s.button_label != blank -%}
+      <div class="av-gl__footer">
+        <a class="av-gl__btn" href="{{ s.button_link | default: '#' }}">
+          {%- if s.show_icon -%}
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
+          {%- endif -%}
+          {{ s.button_label | escape }}
+        </a>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  .av-gl {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+  }
+
+  @media (max-width: 749px) {
+    .av-gl {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-gl__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-gl__header {
+    margin-bottom: 36px;
+    text-align: center;
+  }
+
+  .av-gl__eyebrow {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-gl__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-gl__text {
+    margin: 14px auto 0;
+    max-width: 34rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--av-fg) 68%, transparent);
+  }
+
+  .av-gl__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--av-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-gl__item {
+    min-width: 0;
+  }
+
+  .av-gl__tile {
+    position: relative;
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+    color: #ffffff;
+    text-decoration: none;
+    isolation: isolate;
+  }
+
+  .av-gl__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-gl__placeholder {
+    fill: color-mix(in srgb, var(--av-fg) 30%, transparent);
+  }
+
+  .av-gl__overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.18));
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .av-gl__caption {
+    position: absolute;
+    inset-inline: 16px;
+    bottom: 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .av-gl__icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #2f3524;
+    transform: scale(0.6);
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-gl__tile:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-gl__tile:focus-visible .av-gl__overlay {
+    opacity: 1;
+  }
+
+  .av-gl__tile:focus-visible .av-gl__icon {
+    transform: scale(1);
+  }
+
+  .av-gl__footer {
+    display: flex;
+    justify-content: center;
+    margin-top: 36px;
+  }
+
+  .av-gl__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 26px;
+    border: 1px solid var(--av-fg);
+    border-radius: 999px;
+    color: var(--av-fg);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .av-gl__btn:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: none) {
+    .av-gl__icon {
+      display: none;
+    }
+
+    .av-gl__overlay {
+      justify-content: flex-end;
+      opacity: 1;
+      background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 55%);
+    }
+
+    .av-gl__caption {
+      position: static;
+      text-align: start;
+    }
+  }
+
+  @media (hover: hover) {
+    .av-gl__tile:hover .av-gl__img {
+      transform: scale(1.07);
+    }
+
+    .av-gl__tile:hover .av-gl__overlay {
+      opacity: 1;
+    }
+
+    .av-gl__tile:hover .av-gl__icon {
+      transform: scale(1);
+    }
+
+    .av-gl__btn:hover {
+      background: var(--av-fg);
+      color: var(--av-bg);
+    }
+  }
+
+  .av-gl--masonry .av-gl__item--tall {
+    grid-row: span 2;
+  }
+
+  .av-gl--masonry .av-gl__grid {
+    grid-auto-flow: dense;
+    grid-auto-rows: 1fr;
+  }
+
+  .av-gl--masonry .av-gl__item--tall .av-gl__img {
+    aspect-ratio: auto;
+  }
+
+  .av-gl--masonry .av-gl__item--wide {
+    grid-column: span 2;
+  }
+
+  .av-gl--masonry .av-gl__item--wide .av-gl__img {
+    aspect-ratio: 2 / 1;
+  }
+
+  .av-gl--grid .av-gl__item--tall,
+  .av-gl--grid .av-gl__item--wide {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  @media (min-width: 750px) {
+    .av-gl__grid {
+      grid-template-columns: repeat(var(--av-cols), minmax(0, 1fr));
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Gallery",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "max_blocks": 12,
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "@yourstore" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Real skin, real glow" },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "See how our customers add their favourite Auroveil products to their daily routine." },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Follow us on Instagram" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "checkbox", "id": "show_icon", "label": "Show Instagram icon", "default": true },
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "grid", "label": "Uniform grid" },
+        { "value": "masonry", "label": "Mixed sizes" }
+      ],
+      "default": "masonry"
+    },
+    { "type": "range", "id": "columns_desktop", "label": "Columns on desktop", "min": 3, "max": 6, "step": 1, "default": 4 },
+    { "type": "range", "id": "gap", "label": "Gap", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 12 },
+    { "type": "range", "id": "image_radius", "label": "Corner radius", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 16 },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "image",
+      "name": "Image",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "text", "id": "caption", "label": "Caption" },
+        { "type": "url", "id": "link", "label": "Link" },
+        {
+          "type": "select",
+          "id": "size",
+          "label": "Size",
+          "info": "Applies to the mixed sizes layout.",
+          "options": [
+            { "value": "normal", "label": "Normal" },
+            { "value": "tall", "label": "Tall" },
+            { "value": "wide", "label": "Wide" }
+          ],
+          "default": "normal"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Gallery",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "image", "settings": { "size": "tall" } },
+        { "type": "image", "settings": { "size": "normal" } },
+        { "type": "image", "settings": { "size": "wide" } },
+        { "type": "image", "settings": { "size": "normal" } },
+        { "type": "image", "settings": { "size": "normal" } },
+        { "type": "image", "settings": { "size": "normal" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

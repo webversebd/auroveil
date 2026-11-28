@@ -1,0 +1,75 @@
+{%- liquid
+  assign b = block.settings
+-%}
+
+<div
+  class="av-coupon"
+  {% if b.ticket_accent != blank %}
+    style="--cp-item-accent: {{ b.ticket_accent }};"
+  {% endif %}
+  {{ block.shopify_attributes }}
+>
+  <article class="av-coupon__ticket">
+    <div class="av-coupon__stub">
+      <span class="av-coupon__value">{{ b.value | escape }}</span>
+      {%- if b.value_label != blank -%}
+        <span class="av-coupon__value-label">{{ b.value_label | escape }}</span>
+      {%- endif -%}
+    </div>
+
+    <div class="av-coupon__body">
+      {%- if b.title != blank -%}
+        <h3 class="av-coupon__title">{{ b.title | escape }}</h3>
+      {%- endif -%}
+      {%- if b.description != blank -%}
+        <p class="av-coupon__desc">{{ b.description | escape }}</p>
+      {%- endif -%}
+
+      {%- if b.code != blank -%}
+        <div class="av-coupon__code-row">
+          <button class="av-coupon__code" type="button" data-av-copy="{{ b.code | escape }}" aria-label="Copy code: {{ b.code | escape }}">
+            <span class="av-coupon__code-text">{{ b.code | escape }}</span>
+          </button>
+          <button class="av-coupon__copy" type="button" data-av-copy="{{ b.code | escape }}" aria-label="Copy code: {{ b.code | escape }}">
+            <svg class="av-coupon__icon av-coupon__icon--copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+            <svg class="av-coupon__icon av-coupon__icon--done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            <span class="av-coupon__tip" aria-hidden="true" data-tip></span>
+          </button>
+        </div>
+      {%- endif -%}
+
+      {%- if b.expiry != blank or b.link_label != blank and b.link != blank -%}
+        <div class="av-coupon__meta">
+          {%- if b.expiry != blank -%}
+            <span class="av-coupon__expiry">{{ b.expiry | escape }}</span>
+          {%- endif -%}
+          {%- if b.link != blank and b.link_label != blank -%}
+            <a class="av-coupon__link" href="{{ b.link }}">{{ b.link_label | escape }}</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </article>
+</div>
+
+{% schema %}
+{
+  "name": "AV Coupon",
+  "tag": null,
+  "settings": [
+    { "type": "paragraph", "content": "Create the same discount code in Shopify Admin > Discounts. This block only displays and copies the code." },
+    { "type": "text", "id": "value", "label": "Discount", "default": "20%" },
+    { "type": "text", "id": "value_label", "label": "Discount label", "default": "OFF" },
+    { "type": "text", "id": "title", "label": "Title", "default": "Welcome offer" },
+    { "type": "text", "id": "description", "label": "Description", "default": "On your first order above Tk 2,000." },
+    { "type": "text", "id": "code", "label": "Coupon code", "default": "WELCOME20" },
+    { "type": "text", "id": "expiry", "label": "Expiry text", "default": "Valid until 31 Dec" },
+    { "type": "url", "id": "link", "label": "Link" },
+    { "type": "text", "id": "link_label", "label": "Link label", "default": "Shop now" },
+    { "type": "color", "id": "ticket_accent", "label": "Accent override", "info": "Optional. Overrides the accent set on AV Coupons." }
+  ],
+  "presets": [
+    { "name": "AV Coupon" }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,253 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  class="av-trust av-trust--{{ s.style }}{% if s.section_width == 'full' %} av-trust--full{% endif %}"
+  style="
+    --av-bg: {{ s.background_color | default: 'transparent' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-trust__inner">
+    <ul class="av-trust__list">
+      {%- for block in section.blocks -%}
+        <li class="av-trust__item" {{ block.shopify_attributes }}>
+          <span class="av-trust__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              {%- case block.settings.icon -%}
+                {%- when 'truck' -%}
+                  <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
+                {%- when 'return' -%}
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                {%- when 'shield' -%}
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>
+                {%- when 'support' -%}
+                  <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/>
+                {%- when 'gift' -%}
+                  <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>
+                {%- when 'leaf' -%}
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                {%- when 'heart' -%}
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                {%- when 'cash' -%}
+                  <rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>
+              {%- endcase -%}
+            </svg>
+          </span>
+          <div class="av-trust__copy">
+            {%- if block.settings.title != blank -%}
+              <p class="av-trust__title">{{ block.settings.title | escape }}</p>
+            {%- endif -%}
+            {%- if block.settings.text != blank -%}
+              <p class="av-trust__text">{{ block.settings.text | escape }}</p>
+            {%- endif -%}
+          </div>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+
+{% style %}
+  .av-trust {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+  }
+
+  .av-trust__inner {
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-trust--full .av-trust__inner {
+    max-width: none;
+    padding-inline: clamp(16px, 3vw, 48px);
+  }
+
+  .av-trust__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-trust__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .av-trust__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--av-accent) 12%, transparent);
+    color: var(--av-accent);
+    transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
+  }
+
+  .av-trust__title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .av-trust__text {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--av-fg) 66%, transparent);
+  }
+
+  .av-trust__item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .av-trust--cards .av-trust__item {
+    padding: 22px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    border-radius: 20px;
+    transition: border-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .av-trust--divided .av-trust__list {
+    gap: 24px 12px;
+  }
+
+  @media (hover: hover) {
+    .av-trust__item:hover .av-trust__icon {
+      background: var(--av-accent);
+      color: var(--av-bg);
+      transform: translateY(-2px);
+    }
+
+    .av-trust--cards .av-trust__item:hover {
+      border-color: var(--av-accent);
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-trust__item:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+
+    .av-trust__list {
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .av-trust__item {
+      flex-direction: row;
+      gap: 16px;
+      text-align: start;
+    }
+
+    .av-trust--cards .av-trust__item {
+      padding: 20px 24px;
+    }
+
+    .av-trust--divided .av-trust__item {
+      padding-inline: 20px;
+      border-inline-start: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    }
+
+    .av-trust--divided .av-trust__item:first-child {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Trust bar",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "options": [
+        { "value": "divided", "label": "Divided" },
+        { "value": "cards", "label": "Cards" }
+      ],
+      "default": "divided"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "Section width",
+      "options": [
+        { "value": "page", "label": "Page width" },
+        { "value": "full", "label": "Full width" }
+      ],
+      "default": "page"
+    },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 32 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 32 }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Item",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Icon",
+          "options": [
+            { "value": "truck", "label": "Delivery" },
+            { "value": "return", "label": "Returns" },
+            { "value": "shield", "label": "Secure" },
+            { "value": "support", "label": "Support" },
+            { "value": "gift", "label": "Gift" },
+            { "value": "leaf", "label": "Eco" },
+            { "value": "heart", "label": "Heart" },
+            { "value": "cash", "label": "Cash on delivery" }
+          ],
+          "default": "truck"
+        },
+        { "type": "text", "id": "title", "label": "Title", "default": "Fast delivery" },
+        { "type": "text", "id": "text", "label": "Text", "default": "Across Bangladesh in 2–4 days" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Trust bar",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "item", "settings": { "icon": "truck", "title": "Fast delivery", "text": "Across Bangladesh in 2–4 days" } },
+        { "type": "item", "settings": { "icon": "cash", "title": "Cash on delivery", "text": "Pay when your order arrives" } },
+        { "type": "item", "settings": { "icon": "return", "title": "Easy returns", "text": "7-day hassle-free exchange" } },
+        { "type": "item", "settings": { "icon": "shield", "title": "Quality assured", "text": "Authentic, quality-checked products" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

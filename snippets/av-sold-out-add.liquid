@@ -1,0 +1,47 @@
+{%- doc -%}
+  Renders an add to cart button for a sold out product that shows a notification when clicked.
+
+  @param {object} product - The product object
+{%- enddoc -%}
+
+<div class="quick-add custom-color-quick-add av-soldadd">
+  <button
+    class="button quick-add__button add-to-cart-button av-soldadd__button"
+    type="button"
+    data-av-soldout
+    data-product-title="{{ product.title | escape }}"
+  >
+    <span class="add-to-cart-text">
+      <span aria-hidden="true" class="svg-wrapper add-to-cart-icon">
+        {{- 'icon-add-to-cart.svg' | inline_asset_content -}}
+      </span>
+      <span class="add-to-cart-text__content is-visually-hidden-mobile">
+        <span>
+          <span>{{ 'actions.add' | t }}</span>
+        </span>
+      </span>
+    </span>
+  </button>
+</div>
+
+<script>
+  if (!window.avSoldOutToast) {
+    window.avSoldOutToast = true;
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-av-soldout]');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const title = button.dataset.productTitle || '';
+      window.avToast?.(
+        title ? `Sorry, ${title} is out of stock right now.` : 'Sorry, this product is out of stock right now.'
+      );
+    }, true);
+  }
+</script>
+
+{% stylesheet %}
+  .av-soldadd .av-soldadd__button {
+    cursor: pointer;
+  }
+{% endstylesheet %}

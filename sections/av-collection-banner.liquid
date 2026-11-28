@@ -1,0 +1,386 @@
+{%- liquid
+  assign s = section.settings
+  assign has_image = false
+  if s.image != blank or collection.image != blank
+    assign has_image = true
+  endif
+  assign banner_image = s.image | default: collection.image
+  assign layout = s.layout
+  if has_image == false
+    assign layout = 'centered'
+  endif
+-%}
+
+<section
+  class="av-cb av-cb--{{ layout }}{% if layout == 'centered' %} av-cb--align-{{ s.alignment }}{% endif %}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.image_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-cb__inner">
+    <div class="av-cb__content">
+      {%- if s.show_breadcrumb -%}
+        <nav class="av-cb__crumbs" aria-label="Breadcrumb">
+          <a class="av-cb__crumb" href="{{ routes.root_url }}">{{ s.home_label | escape }}</a>
+          <span class="av-cb__sep" aria-hidden="true">/</span>
+          <span class="av-cb__crumb av-cb__crumb--current" aria-current="page">{{ collection.title | escape }}</span>
+        </nav>
+      {%- endif -%}
+
+      {%- if s.eyebrow != blank -%}
+        <p class="av-cb__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+
+      <h1 class="av-cb__title">{{ collection.title | escape }}</h1>
+
+      {%- if s.show_description and collection.description != blank -%}
+        <div class="av-cb__text">{{ collection.description }}</div>
+      {%- endif -%}
+
+      {%- if s.show_count -%}
+        <p class="av-cb__count">
+          <span class="av-cb__count-dot" aria-hidden="true"></span>
+          {{ collection.products_count }}
+          {% if collection.products_count == 1 %}{{ s.count_label_one | escape }}{% else %}{{ s.count_label | escape }}{% endif %}
+        </p>
+      {%- endif -%}
+
+      {%- if s.chips_menu != blank and s.chips_menu.links.size > 0 -%}
+        <ul class="av-cb__chips">
+          {%- for link in s.chips_menu.links -%}
+            <li>
+              <a class="av-cb__chip{% if link.current %} is-current{% endif %}" href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.title | escape }}</a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+
+    {%- if has_image and layout != 'centered' -%}
+      <div class="av-cb__media">
+        {{
+          banner_image
+          | image_url: width: 1400
+          | image_tag:
+            loading: 'eager',
+            fetchpriority: 'high',
+            widths: '480, 720, 960, 1200, 1400',
+            sizes: '(min-width: 990px) 46vw, 100vw',
+            class: 'av-cb__img',
+            alt: collection.title
+        }}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  .av-cb {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-cb {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-cb__inner {
+    display: grid;
+    gap: 32px;
+    align-items: center;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-cb__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-cb__crumb {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-cb__crumb--current {
+    color: var(--av-fg);
+  }
+
+  a.av-cb__crumb:focus-visible,
+  .av-cb__chip:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-cb__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-cb__eyebrow::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+
+  .av-cb__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .av-cb__content {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .av-cb__text {
+    width: 100%;
+    max-width: none;
+    margin-top: 18px;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+  }
+
+  .av-cb__text > :first-child {
+    margin-top: 0;
+  }
+
+  .av-cb__text > :last-child {
+    margin-bottom: 0;
+  }
+
+  .av-cb__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 0;
+    padding: 8px 16px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 16%, transparent);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .av-cb__count-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--av-accent);
+  }
+
+  .av-cb__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-cb__chip {
+    display: block;
+    padding: 11px 18px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 20%, transparent);
+    border-radius: 999px;
+    color: inherit;
+    font-size: 0.875rem;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .av-cb__chip.is-current {
+    background: var(--av-fg);
+    border-color: var(--av-fg);
+    color: var(--av-bg);
+  }
+
+  .av-cb__media {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-cb__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-cb--centered .av-cb__inner {
+    justify-items: start;
+  }
+
+  .av-cb--align-center .av-cb__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .av-cb--align-center .av-cb__crumbs,
+  .av-cb--align-center .av-cb__chips {
+    justify-content: center;
+  }
+
+  .av-cb--align-center .av-cb__inner {
+    justify-items: center;
+  }
+
+  @media (hover: hover) {
+    a.av-cb__crumb:hover {
+      color: var(--av-accent);
+    }
+
+    .av-cb__chip:not(.is-current):hover {
+      background: var(--av-accent);
+      border-color: var(--av-accent);
+      color: #ffffff;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-cb--split .av-cb__inner,
+    .av-cb--split_reverse .av-cb__inner {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 72px;
+    }
+
+    .av-cb--split_reverse .av-cb__media {
+      order: -1;
+    }
+
+    .av-cb__media {
+      aspect-ratio: 5 / 4;
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-cb__media {
+      order: -1;
+      aspect-ratio: 16 / 10;
+    }
+
+    .av-cb__chips {
+      flex-wrap: nowrap;
+      margin-inline: calc(var(--page-margin, 20px) * -1);
+      padding-inline: var(--page-margin, 20px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .av-cb__chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .av-cb__chip {
+      white-space: nowrap;
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Collection banner",
+  "tag": "div",
+  "class": "av-section",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+    { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },
+    { "type": "text", "id": "home_label", "label": "Breadcrumb home label", "default": "Home" },
+    { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true },
+    { "type": "checkbox", "id": "show_count", "label": "Show product count", "default": true },
+    { "type": "text", "id": "count_label", "label": "Count label (plural)", "default": "products" },
+    { "type": "text", "id": "count_label_one", "label": "Count label (singular)", "default": "product" },
+    {
+      "type": "link_list",
+      "id": "chips_menu",
+      "label": "Sub-collection links",
+      "info": "Optional. Shown as quick-filter pills below the description."
+    },
+
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "centered", "label": "Text only" },
+        { "value": "split", "label": "Text left, image right" },
+        { "value": "split_reverse", "label": "Image left, text right" }
+      ],
+      "default": "split"
+    },
+    {
+      "type": "select",
+      "id": "alignment",
+      "label": "Text alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "default": "left",
+      "visible_if": "{{ section.settings.layout == 'centered' }}"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Image",
+      "info": "Leave empty to use the collection image. Without any image the layout switches to text only."
+    },
+    { "type": "range", "id": "image_radius", "label": "Image corner radius", "min": 0, "max": 60, "step": 2, "unit": "px", "default": 28 },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 40 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 40 }
+  ],
+  "presets": [
+    {
+      "name": "AV Collection banner",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

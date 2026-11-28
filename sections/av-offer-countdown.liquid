@@ -1,0 +1,617 @@
+{%- liquid
+  assign s = section.settings
+  assign product = s.product
+  assign end_date = s.end_date | strip
+  assign code = s.coupon_code | strip
+-%}
+
+<section
+  class="av-oc av-oc--{{ s.image_position }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-panel: {{ s.panel_color | default: '#2f3524' }};
+    --av-fg: {{ s.text_color | default: '#f9f3e3' }};
+    --av-accent: {{ s.accent_color | default: '#d99a38' }};
+    --av-radius: {{ s.panel_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <av-oc
+    class="av-oc__inner"
+    data-copied="{{ s.copied_label | escape }}"
+    data-copy-label="{{ s.copy_label | escape }}"
+    {% if end_date != blank %}
+      data-end="{{ end_date }}"
+      data-timezone="{{ s.timezone }}"
+      data-expired="{{ s.expired_behavior }}"
+    {% endif %}
+  >
+    <div class="av-oc__panel">
+      <div class="av-oc__media">
+        {%- liquid
+          assign media = s.image
+          if media == blank and product != blank
+            assign media = product.featured_image
+          endif
+        -%}
+        {%- if media != blank -%}
+          {{
+            media
+            | image_url: width: 1200
+            | image_tag:
+              loading: 'lazy',
+              widths: '480, 720, 960, 1200',
+              sizes: '(min-width: 990px) 46vw, 100vw',
+              class: 'av-oc__img'
+          }}
+        {%- else -%}
+          {{ 'product-1' | placeholder_svg_tag: 'av-oc__img av-oc__placeholder' }}
+        {%- endif -%}
+
+        {%- if s.badge != blank -%}
+          <span class="av-oc__badge">{{ s.badge | escape }}</span>
+        {%- endif -%}
+      </div>
+
+      <div class="av-oc__content">
+        {%- if s.eyebrow != blank -%}
+          <p class="av-oc__eyebrow">{{ s.eyebrow | escape }}</p>
+        {%- endif -%}
+
+        {%- liquid
+          assign heading = s.heading
+          if heading == blank and product != blank
+            assign heading = product.title
+          endif
+        -%}
+        {%- if heading != blank -%}
+          <h2 class="av-oc__heading">{{ heading | escape }}</h2>
+        {%- endif -%}
+
+        {%- if s.text != blank -%}
+          <p class="av-oc__text">{{ s.text | escape }}</p>
+        {%- endif -%}
+
+        {%- if product != blank and s.show_price -%}
+          <p class="av-oc__price">
+            <span class="av-oc__price-now">{{ product.price | money }}</span>
+            {%- if product.compare_at_price > product.price -%}
+              <s class="av-oc__price-was">{{ product.compare_at_price | money }}</s>
+            {%- endif -%}
+          </p>
+        {%- endif -%}
+
+        {%- if end_date != blank -%}
+          <div class="av-oc__timer" role="timer" aria-live="off">
+            <div class="av-oc__unit">
+              <span class="av-oc__num" data-unit="days">00</span>
+              <span class="av-oc__label">{{ s.days_label | escape }}</span>
+            </div>
+            <div class="av-oc__unit">
+              <span class="av-oc__num" data-unit="hours">00</span>
+              <span class="av-oc__label">{{ s.hours_label | escape }}</span>
+            </div>
+            <div class="av-oc__unit">
+              <span class="av-oc__num" data-unit="minutes">00</span>
+              <span class="av-oc__label">{{ s.minutes_label | escape }}</span>
+            </div>
+            <div class="av-oc__unit">
+              <span class="av-oc__num" data-unit="seconds">00</span>
+              <span class="av-oc__label">{{ s.seconds_label | escape }}</span>
+            </div>
+          </div>
+          <p class="av-oc__ended" hidden>{{ s.expired_message | escape }}</p>
+        {%- endif -%}
+
+        {%- if s.show_coupon and code != blank -%}
+          <div class="av-oc__coupon">
+            {%- if s.coupon_label != blank -%}
+              <span class="av-oc__coupon-label">{{ s.coupon_label | escape }}</span>
+            {%- endif -%}
+            <span class="av-oc__code">{{ code | escape }}</span>
+            {%- if s.show_copy -%}
+              <button class="av-oc__copy" type="button" data-copy="{{ code | escape }}" aria-label="{{ s.copy_label | escape }}: {{ code | escape }}">
+                <svg class="av-oc__copy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+                <svg class="av-oc__done-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <span data-copy-text>{{ s.copy_label | escape }}</span>
+              </button>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        {%- liquid
+          assign button_url = s.button_link
+          if button_url == blank and product != blank
+            assign button_url = product.url
+          endif
+        -%}
+        {%- if s.button_label != blank -%}
+          <a class="av-oc__btn" href="{{ button_url | default: '#' }}">
+            {{ s.button_label | escape }}
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+  </av-oc>
+</section>
+
+{% style %}
+  .av-oc {
+    background: var(--av-bg);
+    padding-block: var(--av-pt) var(--av-pb);
+  }
+
+  @media (max-width: 749px) {
+    .av-oc {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-oc__inner {
+    display: block;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-oc__panel {
+    display: grid;
+    overflow: hidden;
+    border-radius: var(--av-radius);
+    background: var(--av-panel);
+    color: var(--av-fg);
+  }
+
+  .av-oc__media {
+    position: relative;
+    min-height: 280px;
+    background: color-mix(in srgb, var(--av-fg) 10%, transparent);
+  }
+
+  .av-oc__img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-oc__placeholder {
+    fill: color-mix(in srgb, var(--av-fg) 30%, transparent);
+  }
+
+  .av-oc__badge {
+    position: absolute;
+    inset-block-start: 20px;
+    inset-inline-start: 20px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: var(--av-accent);
+    color: var(--av-panel);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .av-oc__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 36px 24px 40px;
+  }
+
+  .av-oc__eyebrow {
+    margin: 0 0 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-oc__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-oc__text {
+    margin: 16px 0 0;
+    max-width: 30rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    opacity: 0.78;
+  }
+
+  .av-oc__price {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 20px 0 0;
+  }
+
+  .av-oc__price-now {
+    font-family: var(--font-heading--family);
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .av-oc__price-was {
+    font-size: 1rem;
+    opacity: 0.55;
+  }
+
+  .av-oc__timer {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 68px));
+    gap: 10px;
+    margin-top: 28px;
+  }
+
+  .av-oc__unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 6px 12px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 18%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--av-fg) 7%, transparent);
+  }
+
+  .av-oc__num {
+    font-family: var(--font-heading--family);
+    font-size: 1.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .av-oc__label {
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.65;
+  }
+
+  .av-oc__coupon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: 28px;
+  }
+
+  .av-oc__coupon-label {
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .av-oc__code {
+    padding: 11px 18px;
+    border: 1.5px dashed color-mix(in srgb, var(--av-accent) 70%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--av-accent) 12%, transparent);
+    color: var(--av-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    user-select: all;
+  }
+
+  .av-oc__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 28%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--av-fg);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+
+  .av-oc__copy:focus-visible {
+    outline: 2px solid var(--av-fg);
+    outline-offset: 3px;
+  }
+
+  .av-oc__done-icon {
+    display: none;
+  }
+
+  .av-oc__copy.is-copied {
+    border-color: var(--av-accent);
+    background: var(--av-accent);
+    color: var(--av-panel);
+  }
+
+  .av-oc__copy.is-copied .av-oc__copy-icon {
+    display: none;
+  }
+
+  .av-oc__copy.is-copied .av-oc__done-icon {
+    display: block;
+  }
+
+  @media (hover: hover) {
+    .av-oc__copy:not(.is-copied):hover {
+      border-color: var(--av-accent);
+      color: var(--av-accent);
+    }
+  }
+
+  .av-oc__ended {
+    margin: 28px 0 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--av-accent);
+  }
+
+  .av-oc__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 32px;
+    padding: 16px 28px;
+    border-radius: 999px;
+    background: var(--av-accent);
+    color: var(--av-panel);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease;
+  }
+
+  .av-oc__btn svg {
+    transition: transform 0.25s ease;
+  }
+
+  .av-oc__btn:focus-visible {
+    outline: 2px solid var(--av-fg);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-oc__btn:hover {
+      background: var(--av-fg);
+    }
+
+    .av-oc__btn:hover svg {
+      transform: translateX(4px);
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-oc__content {
+      padding: 56px 48px;
+    }
+
+    .av-oc__timer {
+      grid-template-columns: repeat(4, minmax(0, 84px));
+      gap: 12px;
+    }
+
+    .av-oc__num {
+      font-size: 2.125rem;
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-oc__panel {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    }
+
+    .av-oc--right .av-oc__media {
+      order: 2;
+    }
+
+    .av-oc__content {
+      padding: 72px 72px;
+    }
+
+    .av-oc__media {
+      min-height: 520px;
+    }
+  }
+{% endstyle %}
+
+<script>
+  if (!customElements.get('av-oc')) {
+    customElements.define(
+      'av-oc',
+      class AvOc extends HTMLElement {
+        connectedCallback() {
+          this.querySelector('[data-copy]')?.addEventListener('click', (event) => this.copy(event.currentTarget));
+
+          const end = this.dataset.end;
+          if (!end) return;
+
+          const zone = this.dataset.timezone || '+06:00';
+          this.target = new Date(`${end}:00${zone}`).getTime();
+          if (Number.isNaN(this.target)) return;
+
+          this.timer = this.querySelector('.av-oc__timer');
+          this.ended = this.querySelector('.av-oc__ended');
+          this.units = Object.fromEntries(
+            [...this.querySelectorAll('[data-unit]')].map((el) => [el.dataset.unit, el])
+          );
+
+          this.tick();
+          if (!this.finished) this.interval = setInterval(() => this.tick(), 1000);
+        }
+
+        disconnectedCallback() {
+          clearInterval(this.interval);
+          clearTimeout(this.copyTimer);
+        }
+
+        async copy(button) {
+          const value = button.dataset.copy;
+          try {
+            await navigator.clipboard.writeText(value);
+          } catch (_) {
+            const field = document.createElement('textarea');
+            field.value = value;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.append(field);
+            field.select();
+            document.execCommand('copy');
+            field.remove();
+          }
+          const label = button.querySelector('[data-copy-text]');
+          button.classList.add('is-copied');
+          if (label) label.textContent = this.dataset.copied;
+          clearTimeout(this.copyTimer);
+          this.copyTimer = setTimeout(() => {
+            button.classList.remove('is-copied');
+            if (label) label.textContent = this.dataset.copyLabel;
+          }, 2000);
+        }
+
+        tick() {
+          const remaining = Math.max(0, this.target - Date.now());
+          const total = Math.floor(remaining / 1000);
+          const values = {
+            days: Math.floor(total / 86400),
+            hours: Math.floor((total % 86400) / 3600),
+            minutes: Math.floor((total % 3600) / 60),
+            seconds: total % 60,
+          };
+
+          for (const [key, value] of Object.entries(values)) {
+            if (this.units[key]) this.units[key].textContent = String(value).padStart(2, '0');
+          }
+
+          if (remaining > 0) return;
+
+          this.finished = true;
+          clearInterval(this.interval);
+          if (this.dataset.expired === 'hide') {
+            this.closest('section')?.setAttribute('hidden', '');
+          } else {
+            this.timer?.setAttribute('hidden', '');
+            this.ended?.removeAttribute('hidden');
+          }
+        }
+      }
+    );
+  }
+</script>
+
+{% schema %}
+{
+  "name": "AV Offer countdown",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Limited time offer" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Flash sale ends soon", "info": "Leave empty to use the product title." },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Take up to 30% off selected skin care essentials before the offer ends." },
+    { "type": "text", "id": "badge", "label": "Image badge", "default": "Up to 30% off" },
+    { "type": "header", "content": "Product (optional)" },
+    { "type": "product", "id": "product", "label": "Product" },
+    { "type": "checkbox", "id": "show_price", "label": "Show product price", "default": true },
+    { "type": "header", "content": "Countdown" },
+    {
+      "type": "text",
+      "id": "end_date",
+      "label": "End date and time",
+      "info": "Format: YYYY-MM-DDTHH:MM, for example 2026-12-31T23:59. Leave empty to hide the timer.",
+      "default": "2026-12-31T23:59"
+    },
+    {
+      "type": "select",
+      "id": "timezone",
+      "label": "Time zone",
+      "options": [
+        { "value": "+06:00", "label": "Bangladesh (UTC+6)" },
+        { "value": "+00:00", "label": "UTC" },
+        { "value": "+05:30", "label": "India (UTC+5:30)" },
+        { "value": "+04:00", "label": "Gulf (UTC+4)" },
+        { "value": "-05:00", "label": "US Eastern (UTC-5)" },
+        { "value": "-08:00", "label": "US Pacific (UTC-8)" }
+      ],
+      "default": "+06:00"
+    },
+    {
+      "type": "select",
+      "id": "expired_behavior",
+      "label": "When the offer ends",
+      "options": [
+        { "value": "message", "label": "Show a message" },
+        { "value": "hide", "label": "Hide the section" }
+      ],
+      "default": "message"
+    },
+    { "type": "text", "id": "expired_message", "label": "Ended message", "default": "This offer has ended. Stay tuned for the next one." },
+    { "type": "text", "id": "days_label", "label": "Days label", "default": "Days" },
+    { "type": "text", "id": "hours_label", "label": "Hours label", "default": "Hours" },
+    { "type": "text", "id": "minutes_label", "label": "Minutes label", "default": "Mins" },
+    { "type": "text", "id": "seconds_label", "label": "Seconds label", "default": "Secs" },
+    { "type": "header", "content": "Coupon" },
+    { "type": "checkbox", "id": "show_coupon", "label": "Show coupon code", "default": true },
+    { "type": "text", "id": "coupon_code", "label": "Coupon code", "default": "SAVE30" },
+    { "type": "text", "id": "coupon_label", "label": "Coupon label", "default": "Use code" },
+    { "type": "checkbox", "id": "show_copy", "label": "Show copy button", "default": true },
+    { "type": "text", "id": "copy_label", "label": "Copy button label", "default": "Copy" },
+    { "type": "text", "id": "copied_label", "label": "Copied label", "default": "Copied!" },
+    { "type": "header", "content": "Button" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop the sale" },
+    { "type": "url", "id": "button_link", "label": "Button link", "info": "Leave empty to link to the selected product." },
+    { "type": "header", "content": "Layout" },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Leave empty to use the product image." },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    { "type": "range", "id": "panel_radius", "label": "Panel corner radius", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 28 },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Section background", "default": "#f9f3e3" },
+    { "type": "color", "id": "panel_color", "label": "Panel background", "default": "#2f3524" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#f9f3e3" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#d99a38" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "presets": [
+    {
+      "name": "AV Offer countdown",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

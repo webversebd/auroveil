@@ -1,0 +1,267 @@
+{%- liquid
+  assign s = section.settings
+  assign layout = s.layout
+  if s.image == blank
+    assign layout = 'centered'
+  endif
+-%}
+
+<section
+  class="av-ph av-ph--{{ layout }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.image_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-ph__inner">
+    <div class="av-ph__content">
+      {%- if s.show_breadcrumb -%}
+        <nav class="av-ph__crumbs" aria-label="Breadcrumb">
+          <a class="av-ph__crumb" href="{{ routes.root_url }}">{{ s.home_label | escape }}</a>
+          <span class="av-ph__sep" aria-hidden="true">/</span>
+          <span class="av-ph__crumb av-ph__crumb--current" aria-current="page">{{ page.title | escape }}</span>
+        </nav>
+      {%- endif -%}
+
+      {%- if s.eyebrow != blank -%}
+        <p class="av-ph__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+
+      <h1 class="av-ph__title">{{ page.title | escape }}</h1>
+
+      {%- if s.subtitle != blank -%}
+        <p class="av-ph__subtitle">{{ s.subtitle | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if layout != 'centered' -%}
+      <div class="av-ph__media">
+        {{
+          s.image
+          | image_url: width: 1400
+          | image_tag:
+            loading: 'eager',
+            fetchpriority: 'high',
+            widths: '480, 720, 960, 1200, 1400',
+            sizes: '(min-width: 990px) 46vw, 100vw',
+            class: 'av-ph__img',
+            alt: page.title
+        }}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% style %}
+  .av-ph {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-ph {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-ph__inner {
+    display: grid;
+    gap: 32px;
+    align-items: center;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-ph__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    font-size: 0.8125rem;
+    color: color-mix(in srgb, var(--av-fg) 62%, transparent);
+  }
+
+  .av-ph__crumb {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-ph__crumb--current {
+    color: var(--av-fg);
+  }
+
+  a.av-ph__crumb:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .av-ph__eyebrow {
+    margin: 0 0 14px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-ph__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(2.25rem, 6.4vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .av-ph__subtitle {
+    max-width: 38rem;
+    margin: 18px 0 0;
+    font-size: clamp(1rem, 1.6vw, 1.1875rem);
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--av-fg) 74%, transparent);
+    text-wrap: pretty;
+  }
+
+  .av-ph__media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-ph__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-ph--centered .av-ph__content {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .av-ph--centered .av-ph__crumbs {
+    justify-content: center;
+  }
+
+  .av-ph--centered .av-ph__subtitle {
+    margin-inline: auto;
+  }
+
+  @media (min-width: 990px) {
+    .av-ph--split .av-ph__inner {
+      grid-template-columns: 1.05fr 1fr;
+      gap: 72px;
+    }
+
+    .av-ph--split_reverse .av-ph__inner {
+      grid-template-columns: 1fr 1.05fr;
+      gap: 72px;
+    }
+
+    .av-ph--split_reverse .av-ph__content {
+      order: 2;
+    }
+
+    .av-ph__media {
+      aspect-ratio: 5 / 4;
+    }
+  }
+
+  @media (min-width: 990px) {
+    a.av-ph__crumb:hover {
+      color: var(--av-accent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-ph__content > * {
+      animation: av-ph-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .av-ph__content > :nth-child(2) {
+      animation-delay: 0.06s;
+    }
+
+    .av-ph__content > :nth-child(3) {
+      animation-delay: 0.12s;
+    }
+
+    .av-ph__content > :nth-child(4) {
+      animation-delay: 0.18s;
+    }
+
+    .av-ph__media {
+      animation: av-ph-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+    }
+  }
+
+  @keyframes av-ph-in {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV Page header",
+  "tag": "div",
+  "class": "av-section",
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    { "type": "paragraph", "content": "The page title comes from the page name. Hide the default page title section when using this." },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+    { "type": "textarea", "id": "subtitle", "label": "Subtitle" },
+    { "type": "checkbox", "id": "show_breadcrumb", "label": "Show breadcrumb", "default": true },
+    { "type": "text", "id": "home_label", "label": "Breadcrumb home label", "default": "Home" },
+
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "centered", "label": "Centered" },
+        { "value": "split", "label": "Image on right" },
+        { "value": "split_reverse", "label": "Image on left" }
+      ],
+      "default": "centered"
+    },
+    { "type": "image_picker", "id": "image", "label": "Image", "info": "Used by split layouts." },
+    { "type": "range", "id": "image_radius", "label": "Image corner radius", "min": 0, "max": 48, "step": 2, "unit": "px", "default": 24 },
+
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 40 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 40 }
+  ],
+  "presets": [
+    {
+      "name": "AV Page header",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

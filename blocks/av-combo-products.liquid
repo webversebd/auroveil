@@ -1,0 +1,434 @@
+{%- liquid
+  assign s = block.settings
+  assign product_resource = closest.product
+  assign combo_price = product_resource.selected_or_first_available_variant.price
+  assign items = product_resource.metafields.custom.combo_products.value
+  if items == blank or items.size == 0
+    assign items = s.products
+  endif
+  assign has_items = false
+  if items != blank and items.size > 0
+    assign has_items = true
+  endif
+  assign count = items.size | default: 3 | at_most: 4 | at_least: 2
+-%}
+
+{%- if has_items or request.design_mode -%}
+  <div
+    class="av-combo av-combo--{{ s.layout }} av-combo--n{{ count }}"
+    style="
+      --cb-cols: {{ count }};
+      {%- if s.accent_color != blank %}--cb-accent: {{ s.accent_color }};{% endif %}
+    "
+    {{ block.shopify_attributes }}
+  >
+    {%- if s.eyebrow != blank -%}
+      <p class="av-combo__eyebrow">{{ s.eyebrow }}</p>
+    {%- endif -%}
+    {%- if s.heading != blank -%}
+      <h3 class="av-combo__heading">{{ s.heading }}</h3>
+    {%- endif -%}
+
+    {%- if has_items -%}
+      {%- assign worth = 0 -%}
+      <ul class="av-combo__list" role="list">
+        {%- for item in items -%}
+          {%- assign worth = worth | plus: item.price -%}
+          <li class="av-combo__item">
+            {%- if s.link_products -%}
+              <a href="{{ item.url }}" class="av-combo__card">
+            {%- else -%}
+              <div class="av-combo__card">
+            {%- endif -%}
+              <span class="av-combo__media">
+                {%- if item.featured_image -%}
+                  {{
+                    item.featured_image
+                    | image_url: width: 400
+                    | image_tag: loading: 'lazy', widths: '200, 400', sizes: '(min-width: 750px) 160px, 30vw', alt: item.title
+                  }}
+                {%- endif -%}
+              </span>
+              <span class="av-combo__info">
+                <span class="av-combo__title">{{ item.title }}</span>
+                {%- if s.show_price -%}
+                  <span class="av-combo__price">{{ item.price | money_without_trailing_zeros }}</span>
+                {%- endif -%}
+              </span>
+            {%- if s.link_products -%}
+              </a>
+            {%- else -%}
+              </div>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if s.show_summary and worth > combo_price -%}
+        <div class="av-combo__summary">
+          <span class="av-combo__sum-item">{{ s.worth_label | default: 'Worth' }} <s>{{ worth | money_without_trailing_zeros }}</s></span>
+          <span class="av-combo__sum-item">{{ s.pay_label | default: 'Combo price' }} <strong>{{ combo_price | money_without_trailing_zeros }}</strong></span>
+          <span class="av-combo__save">{{ s.save_label | default: 'You save' }} {{ worth | minus: combo_price | money_without_trailing_zeros }}</span>
+        </div>
+      {%- endif -%}
+    {%- else -%}
+      <p class="av-combo__sample">
+        Pick products in this block, or fill the <code>custom.combo_products</code> product metafield (List of products).
+      </p>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-combo {
+    --cb-fg: var(--av-fg, var(--color-foreground, #2f3524));
+    --cb-bg: var(--av-bg, var(--color-background, #fff));
+    --cb-line: var(--av-line, color-mix(in srgb, var(--cb-fg) 12%, transparent));
+    --cb-tint: var(--cb-accent, var(--av-accent, var(--color-primary-button-background, var(--cb-fg))));
+    display: block;
+    width: 100%;
+    padding: 20px;
+    border: 1px solid var(--cb-line);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--cb-tint) 5%, var(--cb-bg));
+    color: var(--cb-fg);
+    font-family: var(--font-body--family);
+  }
+
+  .av-combo__eyebrow {
+    margin: 0 0 6px;
+    color: var(--cb-tint);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .av-combo__heading {
+    margin: 0 0 16px;
+    font-family: var(--font-heading--family);
+    font-size: 1.25rem;
+    font-weight: var(--font-heading--weight, 600);
+    line-height: 1.25;
+    color: var(--cb-fg);
+  }
+
+  .av-combo__list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-combo__item {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .av-combo__card {
+    display: flex;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--cb-line);
+    border-radius: 16px;
+    background: var(--cb-bg);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+
+  a.av-combo__card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--cb-tint) 45%, transparent);
+    box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--cb-tint) 50%, transparent);
+  }
+
+  a.av-combo__card:focus-visible {
+    outline: 2px solid var(--cb-tint);
+    outline-offset: 3px;
+  }
+
+  .av-combo__media {
+    display: block;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--cb-fg) 4%, var(--cb-bg));
+  }
+
+  .av-combo__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-combo__info {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .av-combo__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .av-combo__price {
+    color: var(--cb-tint);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .av-combo--horizontal .av-combo__list {
+    grid-template-columns: repeat(var(--cb-cols, 3), minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .av-combo--horizontal .av-combo__card {
+    flex-direction: column;
+  }
+
+  .av-combo--horizontal .av-combo__media {
+    aspect-ratio: 1;
+  }
+
+  .av-combo--horizontal .av-combo__info {
+    padding: 10px 12px 14px;
+    text-align: center;
+  }
+
+  .av-combo--horizontal .av-combo__item + .av-combo__item::before {
+    content: '+';
+    position: absolute;
+    inset-block-start: 38%;
+    inset-inline-start: -12px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--cb-tint);
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb-tint) 5%, var(--cb-bg));
+  }
+
+  [dir='rtl'] .av-combo--horizontal .av-combo__item + .av-combo__item::before {
+    transform: translate(50%, -50%);
+  }
+
+  .av-combo--vertical .av-combo__card {
+    height: auto;
+    align-items: center;
+    gap: 14px;
+    padding: 8px;
+  }
+
+  .av-combo--vertical .av-combo__media {
+    flex: none;
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: 12px;
+  }
+
+  .av-combo--vertical .av-combo__info {
+    flex: 1;
+  }
+
+  .av-combo__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 20px;
+    margin-block-start: 16px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--cb-tint) 12%, var(--cb-bg));
+    font-size: 0.875rem;
+  }
+
+  .av-combo__summary s {
+    margin-inline-start: 0.3em;
+    opacity: 0.6;
+  }
+
+  .av-combo__summary strong {
+    margin-inline-start: 0.3em;
+    color: var(--cb-tint);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .av-combo__save {
+    padding: 0.35em 1.1em;
+    border-radius: 999px;
+    background: var(--cb-tint);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .av-combo__sample {
+    margin: 0;
+    font-size: 0.8125rem;
+    opacity: 0.7;
+  }
+
+  @media (max-width: 749px) {
+    .av-combo {
+      padding: 16px;
+      border-radius: 18px;
+    }
+
+    .av-combo--horizontal .av-combo__list {
+      gap: 20px;
+    }
+
+    .av-combo--horizontal.av-combo--n4 .av-combo__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .av-combo--horizontal.av-combo--n4 .av-combo__item + .av-combo__item::before {
+      display: none;
+    }
+
+    .av-combo--horizontal .av-combo__item + .av-combo__item::before {
+      inset-inline-start: -10px;
+      width: 24px;
+      height: 24px;
+      font-size: 1rem;
+    }
+
+    .av-combo--horizontal .av-combo__info {
+      padding: 8px 8px 12px;
+    }
+
+    .av-combo__title,
+    .av-combo__price {
+      font-size: 0.75rem;
+    }
+
+    .av-combo__summary {
+      justify-content: center;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-combo__card {
+      transition: none;
+    }
+
+    a.av-combo__card:hover {
+      transform: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Combo products",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows the products inside a combo as cards. Products come from the product metafield custom.combo_products (List of products); if it is empty, the products picked below are used."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Combo set"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "What's inside"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "horizontal", "label": "Horizontal (cards in a row)" },
+        { "value": "vertical", "label": "Vertical (stacked rows)" }
+      ],
+      "default": "horizontal"
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Products",
+      "info": "Used only when the product has no custom.combo_products metafield.",
+      "limit": 8
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show product prices",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "link_products",
+      "label": "Link cards to product pages",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_summary",
+      "label": "Show savings summary",
+      "info": "Appears only when the combo costs less than the products bought separately.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "worth_label",
+      "label": "Separate price text",
+      "default": "Worth"
+    },
+    {
+      "type": "text",
+      "id": "pay_label",
+      "label": "Combo price text",
+      "default": "Combo price"
+    },
+    {
+      "type": "text",
+      "id": "save_label",
+      "label": "Savings text",
+      "default": "You save"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent",
+      "info": "Leave empty to use the product section accent."
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Combo products",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

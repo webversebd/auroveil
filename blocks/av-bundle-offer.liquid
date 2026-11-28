@@ -1,0 +1,578 @@
+{%- liquid
+  assign s = block.settings
+  assign product_resource = closest.product
+  assign variant = product_resource.selected_or_first_available_variant
+  assign unit = variant.price
+  assign raw = product_resource.metafields.custom.bundle_offer.value | default: ''
+  assign sample = false
+  if raw == blank and request.design_mode
+    assign sample = true
+    assign raw = '1 | 0 | | Regular price<br />2 | 5% | Most Popular<br />3 | 10% | Best Value'
+  else
+    assign raw = raw | newline_to_br
+  endif
+  assign lines = raw | split: '<br />'
+  assign tier_count = 0
+-%}
+
+{%- capture tiers -%}
+  {%- for line in lines -%}
+    {%- assign line = line | strip -%}
+    {%- if line == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign parts = line | split: '|' -%}
+    {%- assign qty = parts[0] | strip | plus: 0 -%}
+    {%- if qty < 1 -%}{%- continue -%}{%- endif -%}
+    {%- assign value_raw = parts[1] | default: '0' | strip -%}
+    {%- assign is_percent = false -%}
+    {%- if value_raw contains '%' -%}{%- assign is_percent = true -%}{%- endif -%}
+    {%- assign value = value_raw | remove: '%' | strip | plus: 0 -%}
+    {%- assign badge = parts[2] | strip -%}
+    {%- assign note = parts[3] | strip -%}
+    {%- assign base = unit | times: qty -%}
+    {%- if is_percent -%}
+      {%- assign off = base | times: value | divided_by: 100.0 | round -%}
+    {%- else -%}
+      {%- assign off = value | times: 100 | round -%}
+    {%- endif -%}
+    {%- if off > base -%}{%- assign off = base -%}{%- endif -%}
+    {%- assign total = base | minus: off -%}
+    {%- assign tier_count = tier_count | plus: 1 -%}
+    {%- assign label = s.label | default: 'Buy [qty]' | replace: '[qty]', qty -%}
+    <li class="av-bundle__item">
+      <button
+        type="button"
+        class="av-bundle__card"
+        data-qty="{{ qty }}"
+        data-kind="{% if is_percent %}percent{% else %}amount{% endif %}"
+        data-value="{{ value }}"
+        aria-pressed="false"
+      >
+        {%- if badge != blank -%}
+          <span class="av-bundle__badge">
+            <svg class="av-bundle__badge-icon" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.2l-5.8 3.1 1.1-6.4-4.7-4.6 6.5-.9L12 2.5Z"/></svg>
+            <span>{{ badge }}</span>
+          </span>
+        {%- endif -%}
+        <span class="av-bundle__radio" aria-hidden="true"></span>
+        <span class="av-bundle__main">
+          <span class="av-bundle__label">{{ label }}</span>
+          <span class="av-bundle__meta">
+            <span class="av-bundle__save" data-save{% if off < 1 %} hidden{% endif %}>
+              {%- if is_percent -%}
+                {{ s.save_label | default: 'Save' }} {{ value | round: 2 }}%
+              {%- else -%}
+                {{ s.save_label | default: 'Save' }} {{ off | money_without_trailing_zeros }}
+              {%- endif -%}
+            </span>
+            {%- if note != blank -%}
+              <span class="av-bundle__sub">{{ note }}</span>
+            {%- elsif qty > 1 -%}
+              <span class="av-bundle__sub" data-each data-each-label="{{ s.each_label | default: 'each' | escape }}">
+                {{- total | divided_by: qty | money_without_trailing_zeros }} {{ s.each_label | default: 'each' -}}
+              </span>
+            {%- else -%}
+              <span class="av-bundle__sub">{{ s.single_label | default: 'Regular price' }}</span>
+            {%- endif -%}
+          </span>
+        </span>
+        <span class="av-bundle__price">
+          <span class="av-bundle__total" data-total>{{ total | money_without_trailing_zeros }}</span>
+          <span class="av-bundle__was" data-was{% if off < 1 %} hidden{% endif %}>{{ base | money_without_trailing_zeros }}</span>
+        </span>
+      </button>
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if tier_count > 0 -%}
+  <script type="module">
+    import { StandardEvents } from '@shopify/events';
+    import { QuantitySelectorUpdateEvent, ThemeEvents } from '@theme/events';
+    import { formatMoney } from '@theme/money-formatting';
+
+    if (!customElements.get('av-bundle-offer-component')) {
+      customElements.define(
+        'av-bundle-offer-component',
+        class AvBundleOfferComponent extends HTMLElement {
+          #controller = null;
+          #cards = [];
+          #unitCents = 0;
+
+          connectedCallback() {
+            this.#cards = Array.from(this.querySelectorAll('.av-bundle__card'));
+            this.#unitCents = Number(this.dataset.unitPrice) || 0;
+            this.#controller = new AbortController();
+            const { signal } = this.#controller;
+            const section = this.closest('.shopify-section');
+
+            this.addEventListener('click', this.#onClick, { signal });
+            section?.addEventListener(StandardEvents.productSelect, this.#onProductSelect, { signal });
+            section?.addEventListener('change', this.#render, { signal });
+            document.addEventListener(ThemeEvents.quantitySelectorUpdate, this.#render, { signal });
+            this.#render();
+          }
+
+          disconnectedCallback() {
+            this.#controller?.abort();
+          }
+
+          get #quantityComponent() {
+            return this.closest('.shopify-section')?.querySelector('quantity-selector-component');
+          }
+
+          get #quantityInput() {
+            return this.#quantityComponent?.querySelector('input[name="quantity"]') ?? null;
+          }
+
+          #money(cents) {
+            return formatMoney(cents, this.dataset.moneyFormat, this.dataset.currency);
+          }
+
+          #onClick = (event) => {
+            const card = event.target.closest('.av-bundle__card');
+            if (!card || card.disabled) return;
+            const component = this.#quantityComponent;
+            if (!component) return;
+            const quantity = Number(card.dataset.qty);
+            component.setValue(String(quantity));
+            component.updateButtonStates?.();
+            component.dispatchEvent(new QuantitySelectorUpdateEvent(quantity));
+          };
+
+          #onProductSelect = async (event) => {
+            if (event.target instanceof Element && event.target.closest('product-card')) return;
+            try {
+              const { detail } = await event.promise;
+              const price = detail?.resource?.price;
+              if (Number.isFinite(price)) {
+                this.#unitCents = price;
+                this.#render();
+              }
+            } catch (error) {
+              return;
+            }
+          };
+
+          #render = () => {
+            const input = this.#quantityInput;
+            const current = Number.parseInt(input?.value, 10) || 1;
+            const max = input?.max ? Number.parseInt(input.max, 10) : null;
+            let active = null;
+
+            for (const card of this.#cards) {
+              const quantity = Number(card.dataset.qty);
+              const value = Number(card.dataset.value) || 0;
+              const base = this.#unitCents * quantity;
+              const off = Math.min(
+                card.dataset.kind === 'percent' ? Math.round((base * value) / 100) : Math.round(value * 100),
+                base
+              );
+              const was = card.querySelector('[data-was]');
+              const save = card.querySelector('[data-save]');
+              const each = card.querySelector('[data-each]');
+              const saveLabel = this.dataset.saveLabel;
+
+              card.disabled = Boolean(max && quantity > max);
+              if (quantity <= current && (!active || quantity > Number(active.dataset.qty))) active = card;
+
+              card.querySelector('[data-total]').textContent = this.#money(base - off);
+              was.textContent = this.#money(base);
+              was.hidden = off < 1;
+              save.hidden = off < 1;
+              save.textContent =
+                card.dataset.kind === 'percent'
+                  ? `${saveLabel} ${Math.round(value * 100) / 100}%`
+                  : `${saveLabel} ${this.#money(off)}`;
+              if (each) each.textContent = `${this.#money(Math.floor((base - off) / quantity))} ${each.dataset.eachLabel}`;
+            }
+
+            for (const card of this.#cards) card.setAttribute('aria-pressed', String(card === active));
+          };
+        }
+      );
+    }
+  </script>
+
+  <av-bundle-offer-component
+    class="av-bundle av-bundle--{{ s.layout }}"
+    data-unit-price="{{ unit }}"
+    data-money-format="{{ shop.money_format | strip_html | escape }}"
+    data-currency="{{ cart.currency.iso_code }}"
+    data-save-label="{{ s.save_label | default: 'Save' | escape }}"
+    style="
+      {%- if s.accent_color != blank %}--bo-accent: {{ s.accent_color }};{% endif %}
+      {%- if s.badge_color != blank %}--bo-badge: {{ s.badge_color }};{% endif %}
+      --bo-cols: {{ tier_count | at_most: 4 }};
+    "
+    {{ block.shopify_attributes }}
+  >
+    {%- if s.eyebrow != blank -%}
+      <p class="av-bundle__eyebrow">{{ s.eyebrow }}</p>
+    {%- endif -%}
+    {%- if s.heading != blank -%}
+      <h3 class="av-bundle__heading">{{ s.heading }}</h3>
+    {%- endif -%}
+    <ul class="av-bundle__list" role="list">
+      {{ tiers }}
+    </ul>
+    {%- if sample -%}
+      <p class="av-bundle__sample">
+        Sample offers. Fill the <code>custom.bundle_offer</code> product metafield to show this product's own offer.
+      </p>
+    {%- endif -%}
+  </av-bundle-offer-component>
+{%- endif -%}
+
+{% stylesheet %}
+  .av-bundle {
+    --bo-fg: var(--av-fg, var(--color-foreground, #2f3524));
+    --bo-bg: var(--av-bg, var(--color-background, #fff));
+    --bo-line: var(--av-line, color-mix(in srgb, var(--bo-fg) 12%, transparent));
+    --bo-tint: var(--bo-accent, var(--av-accent, var(--color-primary-button-background, var(--bo-fg))));
+    --bo-flag: var(--bo-badge, #f5a623);
+    display: block;
+    width: 100%;
+    color: var(--bo-fg);
+    font-family: var(--font-body--family);
+  }
+
+  .av-bundle__eyebrow {
+    margin: 0 0 6px;
+    color: var(--bo-tint);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .av-bundle__heading {
+    margin: 0 0 14px;
+    font-family: var(--font-heading--family);
+    font-size: 1.25rem;
+    font-weight: var(--font-heading--weight, 600);
+    line-height: 1.25;
+    color: var(--bo-fg);
+  }
+
+  .av-bundle__list {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-bundle__item {
+    position: relative;
+    margin: 0;
+    padding: 0;
+  }
+
+  .av-bundle__card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+    padding: 16px 18px;
+    border: 1px solid var(--bo-line);
+    border-radius: 18px;
+    background: var(--bo-bg);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+
+  .av-bundle__card:hover {
+    border-color: color-mix(in srgb, var(--bo-tint) 50%, transparent);
+  }
+
+  .av-bundle__card:focus-visible {
+    outline: 2px solid var(--bo-tint);
+    outline-offset: 3px;
+  }
+
+  .av-bundle__card[aria-pressed='true'] {
+    border-color: var(--bo-tint);
+    background: color-mix(in srgb, var(--bo-tint) 7%, var(--bo-bg));
+    box-shadow: 0 0 0 1px var(--bo-tint);
+  }
+
+  .av-bundle__card:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .av-bundle__badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 18px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px 4px 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--bo-flag) 78%, #fff) 0%, var(--bo-flag) 65%);
+    box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--bo-flag) 60%, transparent);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+
+  .av-bundle__badge-icon {
+    flex: none;
+    display: block;
+  }
+
+  .av-bundle__radio {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 2px solid color-mix(in srgb, var(--bo-fg) 25%, transparent);
+    border-radius: 50%;
+    background: var(--bo-bg);
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .av-bundle__card[aria-pressed='true'] .av-bundle__radio {
+    border-color: var(--bo-tint);
+    background: var(--bo-tint);
+    box-shadow: inset 0 0 0 4px var(--bo-bg);
+  }
+
+  .av-bundle__main {
+    display: grid;
+    flex: 1;
+    justify-items: start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .av-bundle__label {
+    font-family: var(--font-heading--family);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .av-bundle__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  .av-bundle__sub {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--bo-fg) 66%, transparent);
+  }
+
+  .av-bundle__save {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bo-tint) 13%, transparent);
+    color: var(--bo-tint);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  .av-bundle__card[aria-pressed='true'] .av-bundle__save {
+    background: var(--bo-tint);
+    color: #fff;
+  }
+
+  .av-bundle__price {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 2px;
+    text-align: end;
+  }
+
+  .av-bundle__total {
+    color: var(--bo-fg);
+    font-family: var(--font-heading--family);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .av-bundle__was {
+    font-size: 0.75rem;
+    color: color-mix(in srgb, var(--bo-fg) 55%, transparent);
+    text-decoration: line-through;
+  }
+
+  .av-bundle [hidden] {
+    display: none;
+  }
+
+  .av-bundle__sample {
+    margin: 10px 0 0;
+    font-size: 0.75rem;
+    opacity: 0.7;
+  }
+
+  .av-bundle--horizontal .av-bundle__list {
+    grid-template-columns: repeat(var(--bo-cols, 3), minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .av-bundle--horizontal .av-bundle__card {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 24px 10px 16px;
+    text-align: center;
+  }
+
+  .av-bundle--horizontal .av-bundle__badge {
+    inset-inline: auto;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .av-bundle--horizontal .av-bundle__main {
+    justify-items: center;
+  }
+
+  .av-bundle--horizontal .av-bundle__meta {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .av-bundle--horizontal .av-bundle__price {
+    justify-items: center;
+    margin-block-start: auto;
+    text-align: center;
+  }
+
+  @media (max-width: 749px) {
+    .av-bundle--horizontal .av-bundle__list {
+      gap: 8px;
+    }
+
+    .av-bundle--horizontal .av-bundle__card {
+      padding-inline: 8px;
+    }
+
+    .av-bundle--horizontal .av-bundle__label {
+      font-size: 0.9375rem;
+    }
+
+    .av-bundle--horizontal .av-bundle__total {
+      font-size: 1.0625rem;
+    }
+
+    .av-bundle__card {
+      padding: 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-bundle__card,
+    .av-bundle__radio,
+    .av-bundle__save {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Bundle offer",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows each product's own bundle offer from the product metafield custom.bundle_offer (multi-line text). One line per tier: quantity | discount | badge | note. Example: 2 | 5% | Most Popular | Free delivery. Products without the metafield show nothing."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Multi-buy"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Bundle & Save"
+    },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "vertical", "label": "Vertical (stacked rows)" },
+        { "value": "horizontal", "label": "Horizontal (side-by-side tiles)" }
+      ],
+      "default": "vertical"
+    },
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Tier label",
+      "info": "[qty] is replaced by the tier quantity.",
+      "default": "Buy [qty]"
+    },
+    {
+      "type": "text",
+      "id": "save_label",
+      "label": "Save label",
+      "default": "Save"
+    },
+    {
+      "type": "text",
+      "id": "single_label",
+      "label": "Text for the single-item tier",
+      "default": "Regular price"
+    },
+    {
+      "type": "text",
+      "id": "each_label",
+      "label": "Per-item text",
+      "default": "each"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent",
+      "info": "Leave empty to use the product section accent."
+    },
+    {
+      "type": "color",
+      "id": "badge_color",
+      "label": "Badge",
+      "info": "Leave empty to use the default orange."
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Bundle offer",
+      "category": "AV Sections"
+    }
+  ]
+}
+{% endschema %}

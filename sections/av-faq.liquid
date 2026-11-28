@@ -1,0 +1,325 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  class="av-faq av-faq--{{ s.layout }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#ffffff' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.item_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-faq__inner">
+    <header class="av-faq__header">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-faq__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if s.heading != blank -%}
+        <h2 class="av-faq__heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if s.text != blank -%}
+        <p class="av-faq__text">{{ s.text | escape }}</p>
+      {%- endif -%}
+      {%- if s.button_label != blank -%}
+        <a class="av-faq__btn" href="{{ s.button_link | default: '#' }}">{{ s.button_label | escape }}</a>
+      {%- endif -%}
+    </header>
+
+    <div class="av-faq__list">
+      {%- for block in section.blocks -%}
+        <details class="av-faq__item" name="av-faq-{{ section.id }}" {{ block.shopify_attributes }}{% if forloop.first and s.open_first %} open{% endif %}>
+          <summary class="av-faq__question">
+            <span>{{ block.settings.question | escape }}</span>
+            <span class="av-faq__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+          </summary>
+          <div class="av-faq__answer">
+            <div class="av-faq__answer-inner">{{ block.settings.answer }}</div>
+          </div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% style %}
+  .av-faq {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+  }
+
+  @media (max-width: 749px) {
+    .av-faq {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-faq__inner {
+    display: grid;
+    gap: 40px;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-faq--stacked .av-faq__header {
+    text-align: center;
+  }
+
+  .av-faq--stacked .av-faq__list {
+    width: 100%;
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .av-faq__eyebrow {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-faq__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-faq__text {
+    margin: 14px 0 0;
+    max-width: 32rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--av-fg) 68%, transparent);
+  }
+
+  .av-faq--stacked .av-faq__text {
+    margin-inline: auto;
+  }
+
+  .av-faq__btn {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 28px;
+    padding: 15px 26px;
+    border: 1px solid var(--av-fg);
+    border-radius: 999px;
+    color: var(--av-fg);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .av-faq__btn:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-faq__list {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+
+  .av-faq__item {
+    border: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-bg) 70%, #ffffff);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .av-faq__item[open] {
+    border-color: color-mix(in srgb, var(--av-accent) 55%, transparent);
+    box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.35);
+  }
+
+  .av-faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 24px;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .av-faq__question::-webkit-details-marker {
+    display: none;
+  }
+
+  .av-faq__question:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: -2px;
+    border-radius: var(--av-radius);
+  }
+
+  .av-faq__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--av-accent) 12%, transparent);
+    color: var(--av-accent);
+    transition: transform 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .av-faq__item[open] .av-faq__icon {
+    transform: rotate(135deg);
+    background: var(--av-accent);
+    color: var(--av-bg);
+  }
+
+  .av-faq__answer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.35s ease;
+  }
+
+  .av-faq__item[open] .av-faq__answer {
+    grid-template-rows: 1fr;
+  }
+
+  .av-faq__answer-inner {
+    min-height: 0;
+    overflow: hidden;
+    padding-inline: 24px;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: color-mix(in srgb, var(--av-fg) 74%, transparent);
+  }
+
+  .av-faq__item[open] .av-faq__answer-inner {
+    padding-bottom: 22px;
+  }
+
+  .av-faq__answer-inner > :first-child {
+    margin-top: 0;
+  }
+
+  .av-faq__answer-inner > :last-child {
+    margin-bottom: 0;
+  }
+
+  @media (hover: hover) {
+    .av-faq__item:not([open]):hover {
+      border-color: color-mix(in srgb, var(--av-accent) 40%, transparent);
+    }
+
+    .av-faq__btn:hover {
+      background: var(--av-fg);
+      color: var(--av-bg);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-faq--split .av-faq__inner {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 96px;
+    }
+
+    .av-faq--split .av-faq__header {
+      position: sticky;
+      inset-block-start: 120px;
+      align-self: start;
+    }
+  }
+{% endstyle %}
+
+{% schema %}
+{
+  "name": "AV FAQ",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Help centre" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Questions, answered" },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Everything you need to know about orders, delivery and using your products." },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Contact us" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "header", "content": "Layout" },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Layout",
+      "options": [
+        { "value": "split", "label": "Split (heading beside list)" },
+        { "value": "stacked", "label": "Stacked (centered)" }
+      ],
+      "default": "split"
+    },
+    { "type": "checkbox", "id": "open_first", "label": "Open first question", "default": true },
+    { "type": "range", "id": "item_radius", "label": "Corner radius", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 16 },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#ffffff" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Question",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question", "default": "How long does delivery take?" },
+        { "type": "richtext", "id": "answer", "label": "Answer", "default": "<p>Orders are delivered within 2–4 working days inside Dhaka and 3–6 working days across the rest of Bangladesh.</p>" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV FAQ",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "question", "settings": { "question": "How long does delivery take?" } },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Can I pay cash on delivery?",
+            "answer": "<p>Yes. Cash on delivery is available on all orders. You can also pay online with bKash, Nagad or card.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "What is your return policy?",
+            "answer": "<p>If an item arrives damaged or is not what you ordered, contact us within 7 days for an exchange or refund.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "How should I use my products?",
+            "answer": "<p>Patch test new products first, apply to clean skin and use sunscreen every morning. Follow the directions on each product for best results.</p>"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

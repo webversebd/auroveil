@@ -1,0 +1,994 @@
+{%- liquid
+  assign s = block.settings
+-%}
+
+{%- capture block_items -%}
+  {%- content_for 'blocks' -%}
+{%- endcapture -%}
+
+{%- capture store_items -%}
+  {%- if s.show_store_coupons -%}
+    {%- for m in shop.metaobjects.coupon.values limit: 24 -%}
+      <div class="av-coupon"{% if m.accent.value != blank %} style="--cp-item-accent: {{ m.accent.value }};"{% endif %}>
+        <article class="av-coupon__ticket">
+            <div class="av-coupon__stub">
+              <span class="av-coupon__value">{{ m.discount.value | escape }}</span>
+              {%- if m.discount_label.value != blank -%}
+                <span class="av-coupon__value-label">{{ m.discount_label.value | escape }}</span>
+              {%- endif -%}
+            </div>
+
+            <div class="av-coupon__body">
+              {%- if m.title.value != blank -%}
+                <h3 class="av-coupon__title">{{ m.title.value | escape }}</h3>
+              {%- endif -%}
+              {%- if m.description.value != blank -%}
+                <p class="av-coupon__desc">{{ m.description.value | escape }}</p>
+              {%- endif -%}
+
+              {%- if m.code.value != blank -%}
+                <div class="av-coupon__code-row">
+                  <button class="av-coupon__code" type="button" data-av-copy="{{ m.code.value | escape }}" aria-label="{{ s.copy_label | escape }}: {{ m.code.value | escape }}">
+                    <span class="av-coupon__code-text">{{ m.code.value | escape }}</span>
+                  </button>
+                  <button class="av-coupon__copy" type="button" data-av-copy="{{ m.code.value | escape }}" aria-label="{{ s.copy_label | escape }}: {{ m.code.value | escape }}">
+                    <svg class="av-coupon__icon av-coupon__icon--copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+                    <svg class="av-coupon__icon av-coupon__icon--done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                    <span class="av-coupon__tip" aria-hidden="true" data-tip></span>
+                  </button>
+                </div>
+              {%- endif -%}
+
+              {%- if m.expiry.value != blank or m.link_label.value != blank and m.link.value != blank -%}
+                <div class="av-coupon__meta">
+                  {%- if m.expiry.value != blank -%}
+                    <span class="av-coupon__expiry">{{ m.expiry.value | escape }}</span>
+                  {%- endif -%}
+                  {%- if m.link.value != blank and m.link_label.value != blank -%}
+                    <a class="av-coupon__link" href="{{ m.link.value }}">{{ m.link_label.value | escape }}</a>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+            </div>
+          </article>
+      </div>
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+<av-coupons
+  class="av-coupons{% if s.animate %} av-coupons--animate{% endif %}"
+  style="
+    --cols-d: {{ s.columns_desktop }};
+    --cols-m: {{ s.columns_mobile }};
+    --cps-radius: {{ s.corner_radius }}px;
+    --cps-accent: {{ s.coupon_accent | default: '#4d5a3a' }};
+    --cps-card: {{ s.coupon_surface | default: '#ffffff' }};
+    --cps-fg: {{ s.coupon_ink | default: '#2f3524' }};
+  "
+  data-autoplay="{{ s.autoplay }}"
+  data-speed="{{ s.autoplay_speed }}"
+  data-copied="{{ s.copied_label | escape }}"
+  {{ block.shopify_attributes }}
+>
+  <div class="av-coupons__track" data-track>
+    {%- if block_items != blank or store_items != blank -%}
+      {{ block_items }}
+      {{ store_items }}
+    {%- elsif request.design_mode -%}
+      <p class="av-coupons__empty">Add a AV Coupon block inside this block.</p>
+    {%- endif -%}
+  </div>
+
+  {%- if s.show_arrows or s.show_dots -%}
+    <div class="av-coupons__controls" data-controls hidden>
+      {%- if s.show_arrows -%}
+        <button class="av-coupons__arrow av-coupons__arrow--prev" type="button" data-dir="-1" aria-label="Previous">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+      {%- endif -%}
+      {%- if s.show_dots -%}
+        <div class="av-coupons__dots" data-dots></div>
+      {%- endif -%}
+      {%- if s.show_arrows -%}
+        <button class="av-coupons__arrow av-coupons__arrow--next" type="button" data-dir="1" aria-label="Next">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <p class="av-coupons__status" role="status" aria-live="polite"></p>
+</av-coupons>
+
+<script type="module">
+  if (!customElements.get('av-coupons')) {
+    class AvCoupons extends HTMLElement {
+      #controller = null;
+      #timer = 0;
+      #paused = false;
+      #visible = true;
+      #frame = 0;
+      #copyTimer = 0;
+      #dots = [];
+
+      connectedCallback() {
+        this.track = this.querySelector('[data-track]');
+        if (!this.track) return;
+
+        this.controls = this.querySelector('[data-controls]');
+        this.dotsWrap = this.querySelector('[data-dots]');
+        this.buttons = [...this.querySelectorAll('[data-dir]')];
+        this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        this.#controller = new AbortController();
+        const { signal } = this.#controller;
+
+        this.#items.forEach((item, i) => item.style.setProperty('--i', i));
+        this.style.setProperty('--n', this.#items.length);
+
+        this.querySelectorAll('[data-tip]').forEach((tip) => {
+          tip.textContent = this.dataset.copied;
+        });
+
+        this.addEventListener('click', this.#onClick, { signal });
+        this.track.addEventListener('scroll', this.#onScroll, { passive: true, signal });
+        this.addEventListener('shopify:block:select', this.#onBlockSelect, { signal });
+
+        new ResizeObserver(() => this.#update()).observe(this.track);
+        this.#setupAutoplay(signal);
+        this.#update();
+      }
+
+      disconnectedCallback() {
+        this.#controller?.abort();
+        clearInterval(this.#timer);
+        clearTimeout(this.#copyTimer);
+        cancelAnimationFrame(this.#frame);
+      }
+
+      get #items() {
+        return [...this.track.children].filter((child) => child.classList.contains('av-coupon'));
+      }
+
+      get #step() {
+        const items = this.#items;
+        return items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : this.track.clientWidth;
+      }
+
+      get #max() {
+        return this.track.scrollWidth - this.track.clientWidth;
+      }
+
+      get #stops() {
+        return this.#max > 4 ? Math.round(this.#max / this.#step) + 1 : 1;
+      }
+
+      get #index() {
+        return Math.min(this.#stops - 1, Math.round(this.track.scrollLeft / this.#step));
+      }
+
+      #goTo(index) {
+        this.track.scrollTo({
+          left: Math.min(Math.max(0, index) * this.#step, this.#max),
+          behavior: this.reduce.matches ? 'auto' : 'smooth',
+        });
+      }
+
+      #buildDots() {
+        if (!this.dotsWrap) return;
+        const count = this.#stops;
+        if (this.#dots.length === count) return;
+        this.dotsWrap.replaceChildren();
+        this.#dots = Array.from({ length: count }, (_, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'av-coupons__dot';
+          dot.setAttribute('aria-label', `Go to ${i + 1}`);
+          dot.addEventListener('click', () => this.#goTo(i));
+          this.dotsWrap.append(dot);
+          return dot;
+        });
+      }
+
+      #update() {
+        const scrollable = this.#max > 4;
+        if (this.controls) this.controls.hidden = !scrollable;
+        if (!scrollable) return;
+
+        this.#buildDots();
+        const index = this.#index;
+        this.#dots.forEach((dot, i) => dot.classList.toggle('is-active', i === index));
+        this.buttons.forEach((button) => {
+          button.disabled = Number(button.dataset.dir) < 0 ? this.track.scrollLeft <= 4 : this.track.scrollLeft >= this.#max - 4;
+        });
+      }
+
+      #onScroll = () => {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = requestAnimationFrame(() => this.#update());
+      };
+
+      #onBlockSelect = (event) => {
+        const item = event.target instanceof Element ? event.target.closest('.av-coupon') : null;
+        if (!item || item.parentElement !== this.track) return;
+        this.track.scrollTo({ left: Math.max(0, item.offsetLeft - 8), behavior: 'auto' });
+      };
+
+      #setupAutoplay(signal) {
+        if (this.dataset.autoplay !== 'true' || this.reduce.matches) return;
+
+        const sync = () => {
+          clearInterval(this.#timer);
+          this.#timer = 0;
+          if (this.#paused || !this.#visible) return;
+          this.#timer = setInterval(() => this.#advance(), Math.max(2, Number(this.dataset.speed) || 4) * 1000);
+        };
+        const pause = () => {
+          this.#paused = true;
+          sync();
+        };
+        const resume = () => {
+          this.#paused = false;
+          sync();
+        };
+
+        this.addEventListener('pointerenter', pause, { signal });
+        this.addEventListener('pointerleave', resume, { signal });
+        this.addEventListener('focusin', pause, { signal });
+        this.addEventListener('focusout', resume, { signal });
+        this.track.addEventListener('touchstart', pause, { passive: true, signal });
+        this.track.addEventListener('touchend', resume, { passive: true, signal });
+
+        const observer = new IntersectionObserver(([entry]) => {
+          this.#visible = entry.isIntersecting;
+          sync();
+        });
+        observer.observe(this);
+        signal.addEventListener('abort', () => observer.disconnect());
+        sync();
+      }
+
+      #advance() {
+        if (document.hidden || this.#max <= 4) return;
+        const index = this.#index;
+        this.#goTo(index >= this.#stops - 1 ? 0 : index + 1);
+      }
+
+      async #copy(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.append(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+
+      #onClick = async (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const arrow = target.closest('[data-dir]');
+        if (arrow && this.contains(arrow)) {
+          this.#goTo(this.#index + Number(arrow.dataset.dir));
+          return;
+        }
+
+        const trigger = target.closest('[data-av-copy]');
+        if (!trigger || !this.contains(trigger)) return;
+
+        const code = trigger.dataset.tdCopy;
+        try {
+          await this.#copy(code);
+        } catch (error) {
+          return;
+        }
+
+        const ticket = trigger.closest('.av-coupon__ticket');
+        this.querySelectorAll('.av-coupon__ticket.is-copied').forEach((node) => node.classList.remove('is-copied'));
+        ticket?.classList.add('is-copied');
+        this.querySelector('.av-coupons__status').textContent = `${this.dataset.copied}: ${code}`;
+
+        clearTimeout(this.#copyTimer);
+        this.#copyTimer = setTimeout(() => ticket?.classList.remove('is-copied'), 2200);
+      };
+    }
+
+    customElements.define('av-coupons', AvCoupons);
+  }
+</script>
+
+{% stylesheet %}
+  .av-coupons {
+    --gap: 12px;
+    --dots-h: 26px;
+    --per: var(--cols-m, 1.12);
+    --per-eff: min(var(--per), var(--n, 99));
+    --cps-accent: #4d5a3a;
+    --cps-card: #ffffff;
+    --cps-fg: #2f3524;
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  .av-coupons__track {
+    display: flex;
+    gap: var(--gap);
+    margin: -10px -8px -14px;
+    padding: 10px 8px 22px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 8px;
+    scrollbar-width: none;
+  }
+
+  .av-coupons__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .av-coupons__track > .av-coupon {
+    flex: 0 0 calc((100% - (var(--per-eff) - 1) * var(--gap)) / var(--per-eff));
+    scroll-snap-align: start;
+  }
+
+  .av-coupons__empty {
+    flex: 1;
+    margin: 0;
+    padding: 20px;
+    border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 12px;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .av-coupons:not(:has(.av-coupons__dots)) {
+    --dots-h: 0px;
+  }
+
+  .av-coupons__controls {
+    display: contents;
+  }
+
+  .av-coupons__controls[hidden] {
+    display: none;
+  }
+
+  .av-coupons__dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--dots-h);
+  }
+
+  .av-coupons__dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cps-fg) 22%, transparent);
+    cursor: pointer;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+  }
+
+  .av-coupons__dot.is-active {
+    width: 26px;
+    background: var(--cps-accent);
+  }
+
+  .av-coupons__arrow--prev,
+  .av-coupons__arrow--next {
+    position: absolute;
+    z-index: 2;
+    top: calc((100% - var(--dots-h)) / 2);
+  }
+
+  .av-coupons__arrow--prev {
+    left: 0;
+    translate: -50% -50%;
+  }
+
+  .av-coupons__arrow--next {
+    right: 0;
+    translate: 50% -50%;
+  }
+
+  .av-coupons__arrow {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cps-card);
+    color: var(--cps-fg);
+    box-shadow: 0 6px 18px rgb(40 45 25 / 0.18);
+    cursor: pointer;
+    transition: background-color 0.25s ease, color 0.25s ease, opacity 0.25s ease;
+  }
+
+  .av-coupons__arrow:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .av-coupons__arrow:focus-visible,
+  .av-coupons__dot:focus-visible {
+    outline: 2px solid var(--cps-accent);
+    outline-offset: 3px;
+  }
+
+  .av-coupons__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @media (hover: hover) {
+    .av-coupons__arrow:not(:disabled):hover {
+      background: var(--cps-accent);
+      color: #ffffff;
+    }
+  }
+
+  @media (min-width: 750px) {
+    .av-coupons {
+      --gap: 14px;
+      --per: var(--cols-d, 2);
+    }
+  }
+
+  .av-coupon {
+    --cp-accent: var(--cp-item-accent, var(--cps-accent, #4d5a3a));
+    --cp-card: var(--cps-card, #ffffff);
+    --cp-fg: var(--cps-fg, #2f3524);
+    --cp-radius: var(--cps-radius, 18px);
+    --cp-on: #ffffff;
+    display: flex;
+    min-width: 0;
+    container-type: inline-size;
+    filter: drop-shadow(0 1px 1px rgb(40 45 25 / 0.08)) drop-shadow(0 10px 16px rgb(40 45 25 / 0.08));
+  }
+
+  @supports (color: oklch(from red l c h)) {
+    .av-coupon {
+      --cp-on: oklch(from var(--cp-accent) clamp(0, (0.68 - l) * 1000, 1) 0 0);
+    }
+  }
+
+  .av-coupon__ticket {
+    --cut: 12px;
+    --stub: clamp(96px, 30cqw, 150px);
+    --paper: color-mix(in srgb, var(--cp-card) 94%, var(--cp-accent));
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
+    min-height: 140px;
+    border-radius: var(--cp-radius);
+    background: linear-gradient(180deg, var(--cp-card), var(--paper));
+    color: var(--cp-fg);
+    -webkit-mask:
+      radial-gradient(circle at var(--stub) 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle at var(--stub) 0, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) top / 100% 51% no-repeat,
+      radial-gradient(circle at var(--stub) 100%, #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) bottom / 100% 51% no-repeat;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-coupon__stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 16px 10px;
+    overflow: hidden;
+    border-radius: var(--cp-radius) 0 0 var(--cp-radius);
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--cp-on) 16%, transparent) 1px, transparent 1.6px) 0 0 / 12px 12px,
+      linear-gradient(160deg, color-mix(in srgb, var(--cp-accent) 84%, #ffffff), var(--cp-accent) 55%, color-mix(in srgb, var(--cp-accent) 82%, #000000));
+    color: var(--cp-on);
+    text-align: center;
+  }
+
+  .av-coupon__stub::after {
+    content: '';
+    position: absolute;
+    inset-block: 16px;
+    inset-inline-end: 0;
+    width: 2px;
+    background-image: linear-gradient(to bottom, color-mix(in srgb, var(--cp-on) 75%, transparent) 50%, transparent 50%);
+    background-size: 2px 10px;
+  }
+
+  .av-coupon__value {
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.5rem, 9cqw, 2.125rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .av-coupon__value-label {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cp-on) 20%, transparent);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .av-coupon__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 16px 16px 14px;
+  }
+
+  .av-coupon__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+
+  .av-coupon__desc {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: color-mix(in srgb, var(--cp-fg) 64%, transparent);
+  }
+
+  .av-coupon__code-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .av-coupon__code {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1.5px dashed color-mix(in srgb, var(--cp-accent) 70%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--cp-accent) 7%, var(--cp-card));
+    color: var(--cp-fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .av-coupon__code-text {
+    display: block;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .av-coupon__copy {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: var(--cp-fg);
+    color: var(--cp-card);
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+
+  .av-coupon__icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .av-coupon__icon--done {
+    display: none;
+  }
+
+  .av-coupon__tip {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-end: 0;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--cp-fg);
+    color: var(--cp-card);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .av-coupon__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+    margin-top: 2px;
+    font-size: 0.6875rem;
+  }
+
+  .av-coupon__expiry {
+    color: color-mix(in srgb, var(--cp-fg) 54%, transparent);
+  }
+
+  .av-coupon__link {
+    margin-inline-start: auto;
+    font-weight: 600;
+    color: var(--cp-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .av-coupon__link:focus-visible {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: 3px;
+  }
+
+  .av-coupon__ticket.is-copied .av-coupon__tip {
+    opacity: 1;
+    transform: none;
+  }
+
+  .av-coupon__ticket.is-copied .av-coupon__icon--copy {
+    display: none;
+  }
+
+  .av-coupon__ticket.is-copied .av-coupon__icon--done {
+    display: block;
+  }
+
+  .av-coupon__ticket.is-copied .av-coupon__copy {
+    background: #2e7d4f;
+    color: #ffffff;
+  }
+
+  .av-coupon__ticket.is-copied .av-coupon__code {
+    border-color: #2e7d4f;
+    background: color-mix(in srgb, #2e7d4f 10%, var(--cp-card));
+    animation: av-coupon-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .av-coupon__code:focus-visible,
+  .av-coupon__copy:focus-visible {
+    outline: 2px solid var(--cp-accent);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .av-coupon__ticket:hover {
+      transform: translateY(-5px);
+    }
+
+    .av-coupon__code:hover {
+      border-color: var(--cp-accent);
+    }
+
+    .av-coupon__copy:hover {
+      background: var(--cp-accent);
+      color: var(--cp-on);
+    }
+
+    .av-coupon__copy:active {
+      transform: scale(0.96);
+    }
+  }
+
+  @container (min-width: 520px) {
+    .av-coupon__body {
+      gap: 6px;
+      padding: 20px 22px 18px;
+    }
+
+    .av-coupon__title {
+      font-size: 1.25rem;
+    }
+
+    .av-coupon__desc {
+      font-size: 0.875rem;
+    }
+
+    .av-coupon__code {
+      padding: 10px 14px;
+      font-size: 0.9375rem;
+    }
+
+    .av-coupon__copy {
+      width: 44px;
+      min-height: 42px;
+    }
+  }
+
+  @container (max-width: 359px) {
+    .av-coupon__ticket {
+      --stub: 80px;
+      --cut: 10px;
+      min-height: 128px;
+    }
+
+    .av-coupon__stub {
+      gap: 6px;
+      padding: 12px 6px;
+    }
+
+    .av-coupon__stub::after {
+      inset-block: 12px;
+    }
+
+    .av-coupon__value {
+      font-size: 1.3125rem;
+    }
+
+    .av-coupon__value-label {
+      padding: 2px 8px;
+      font-size: 0.5625rem;
+      letter-spacing: 0.12em;
+    }
+
+    .av-coupon__body {
+      gap: 4px;
+      padding: 12px 12px 10px;
+    }
+
+    .av-coupon__title {
+      font-size: 0.9375rem;
+    }
+
+    .av-coupon__desc {
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+
+    .av-coupon__code-row {
+      margin-top: 4px;
+    }
+
+    .av-coupon__code {
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+    }
+
+    .av-coupon__copy {
+      width: 34px;
+      min-height: 32px;
+    }
+
+    .av-coupon__icon {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  @container (max-width: 239px) {
+    .av-coupon__ticket {
+      --stub-h: 58px;
+      --cut: 9px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--stub-h) auto;
+      min-height: 0;
+      -webkit-mask:
+        radial-gradient(circle at 0 var(--stub-h), #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% var(--stub-h), #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) right / 51% 100% no-repeat;
+      mask:
+        radial-gradient(circle at 0 var(--stub-h), #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% var(--stub-h), #0000 var(--cut), #000 calc(var(--cut) + 0.5px)) right / 51% 100% no-repeat;
+    }
+
+    .av-coupon__stub {
+      flex-direction: row;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--cp-radius) var(--cp-radius) 0 0;
+    }
+
+    .av-coupon__stub::after {
+      inset-block: auto 0;
+      inset-inline: 14px;
+      width: auto;
+      height: 2px;
+      background-image: linear-gradient(to right, color-mix(in srgb, var(--cp-on) 75%, transparent) 50%, transparent 50%);
+      background-size: 10px 2px;
+    }
+
+    .av-coupon__value {
+      font-size: 1.375rem;
+    }
+
+    .av-coupon__body {
+      padding: 12px 12px 12px;
+    }
+
+    .av-coupon__desc {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-coupons--animate .av-coupon {
+      animation: av-coupon-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--i, 0) * 90ms);
+    }
+
+    .av-coupons--animate .av-coupon__stub::after {
+      animation: av-coupon-march 1.4s linear infinite;
+    }
+
+    .av-coupons--animate .av-coupon__stub::before {
+      content: '';
+      position: absolute;
+      inset: -20% auto -20% 0;
+      width: 40%;
+      background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--cp-on) 32%, transparent), transparent);
+      transform: translateX(-320%) skewX(-18deg);
+      animation: av-coupon-shine 4s ease-in-out infinite;
+    }
+
+    .av-coupons--animate .av-coupon__code {
+      animation: av-coupon-ring 3s ease-in-out infinite;
+    }
+
+    .av-coupons--animate .av-coupon__ticket.is-copied .av-coupon__code {
+      animation: av-coupon-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @container (max-width: 239px) {
+      .av-coupons--animate .av-coupon__stub::after {
+        animation-name: av-coupon-march-x;
+      }
+    }
+  }
+
+  @keyframes av-coupon-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes av-coupon-march {
+    to {
+      background-position: 0 -10px;
+    }
+  }
+
+  @keyframes av-coupon-march-x {
+    to {
+      background-position: -10px 0;
+    }
+  }
+
+  @keyframes av-coupon-shine {
+    0%,
+    55% {
+      transform: translateX(-320%) skewX(-18deg);
+    }
+
+    100% {
+      transform: translateX(520%) skewX(-18deg);
+    }
+  }
+
+  @keyframes av-coupon-ring {
+    50% {
+      background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
+    }
+  }
+
+  @keyframes av-coupon-pop {
+    40% {
+      transform: scale(1.05);
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "AV Coupons",
+  "tag": null,
+  "settings": [
+    { "type": "header", "content": "Layout" },
+    { "type": "range", "id": "columns_desktop", "label": "Coupons per row (desktop)", "min": 1, "max": 3, "step": 1, "default": 2 },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Coupons per row (mobile)",
+      "options": [
+        { "value": "1.12", "label": "1, next one peeking" },
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "1.12"
+    },
+    { "type": "range", "id": "corner_radius", "label": "Corner radius", "min": 0, "max": 32, "step": 2, "unit": "px", "default": 18 },
+    { "type": "header", "content": "Carousel" },
+    { "type": "checkbox", "id": "show_arrows", "label": "Show arrows", "default": true },
+    { "type": "checkbox", "id": "show_dots", "label": "Show dots", "default": true },
+    { "type": "checkbox", "id": "autoplay", "label": "Auto slide", "default": true },
+    { "type": "range", "id": "autoplay_speed", "label": "Slide every", "min": 2, "max": 10, "step": 1, "unit": "s", "default": 5, "visible_if": "{{ block.settings.autoplay }}" },
+    { "type": "checkbox", "id": "animate", "label": "Enable animations", "default": true },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "coupon_accent", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "color", "id": "coupon_surface", "label": "Coupon", "default": "#ffffff" },
+    { "type": "color", "id": "coupon_ink", "label": "Text", "default": "#2f3524" },
+    { "type": "header", "content": "Store coupons" },
+    { "type": "paragraph", "content": "Show coupons saved once in Content > Metaobjects > Coupon, so you do not need to add them block by block." },
+    { "type": "checkbox", "id": "show_store_coupons", "label": "Show store coupons", "default": false },
+    { "type": "header", "content": "Labels" },
+    { "type": "text", "id": "copy_label", "label": "Copy button name", "info": "Read by screen readers.", "default": "Copy code" },
+    { "type": "text", "id": "copied_label", "label": "Copied message", "default": "Copied!" }
+  ],
+  "blocks": [
+    { "type": "_av-coupon" }
+  ],
+  "presets": [
+    {
+      "name": "AV Coupons",
+      "category": "AV Sections",
+      "blocks": [
+        {
+          "type": "_av-coupon",
+          "settings": {
+            "value": "20%",
+            "value_label": "OFF",
+            "title": "Welcome offer",
+            "description": "On your first order above Tk 2,000.",
+            "code": "WELCOME20",
+            "expiry": "Valid until 31 Dec"
+          }
+        },
+        {
+          "type": "_av-coupon",
+          "settings": {
+            "value": "Tk 500",
+            "value_label": "OFF",
+            "title": "Festive saving",
+            "description": "On orders above Tk 5,000.",
+            "code": "FESTIVE500",
+            "expiry": "Limited time"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

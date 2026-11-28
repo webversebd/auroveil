@@ -1,0 +1,630 @@
+{%- liquid
+  assign s = section.settings
+-%}
+
+<section
+  class="av-stl av-stl--{{ s.image_position }}"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#4d5a3a' }};
+    --av-radius: {{ s.image_radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <av-stl class="av-stl__inner">
+    <div class="av-stl__intro">
+      {%- if s.eyebrow != blank -%}
+        <p class="av-stl__eyebrow">{{ s.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if s.heading != blank -%}
+        <h2 class="av-stl__heading">{{ s.heading | escape }}</h2>
+      {%- endif -%}
+      {%- if s.text != blank -%}
+        <p class="av-stl__text">{{ s.text | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <ul class="av-stl__list">
+          {%- for block in section.blocks -%}
+            {%- assign product = block.settings.product -%}
+            {%- if product != blank -%}
+              <li class="av-stl__row" data-row="{{ forloop.index }}">
+                <a class="av-stl__row-link" href="{{ product.url }}">
+                  <span class="av-stl__row-media">
+                    {%- if product.featured_image != blank -%}
+                      {{
+                        product.featured_image
+                        | image_url: width: 240
+                        | image_tag: loading: 'lazy', widths: '120, 180, 240', sizes: '72px', class: 'av-stl__row-img'
+                      }}
+                    {%- endif -%}
+                  </span>
+                  <span class="av-stl__row-info">
+                    <span class="av-stl__row-title">{{ product.title | escape }}</span>
+                    <span class="av-stl__row-price">{{ product.price | money }}</span>
+                  </span>
+                  <svg class="av-stl__row-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if s.button_label != blank -%}
+        <a class="av-stl__btn" href="{{ s.button_link | default: '#' }}">{{ s.button_label | escape }}</a>
+      {%- endif -%}
+    </div>
+
+    <div class="av-stl__stage">
+      <div class="av-stl__frame">
+        {%- if s.image != blank -%}
+          {{
+            s.image
+            | image_url: width: 1600
+            | image_tag:
+              loading: 'lazy',
+              widths: '600, 900, 1200, 1600',
+              sizes: '(min-width: 990px) 56vw, 100vw',
+              class: 'av-stl__img'
+          }}
+        {%- else -%}
+          {{ 'lifestyle-1' | placeholder_svg_tag: 'av-stl__img av-stl__placeholder' }}
+        {%- endif -%}
+
+        {%- for block in section.blocks -%}
+          {%- assign product = block.settings.product -%}
+          {%- if product != blank -%}
+            <div
+              class="av-stl__pin"
+              data-pin="{{ forloop.index }}"
+              data-x="{{ block.settings.position_x }}"
+              data-y="{{ block.settings.position_y }}"
+              style="--av-x: {{ block.settings.position_x }}%; --av-y: {{ block.settings.position_y }}%;"
+              {{ block.shopify_attributes }}
+            >
+              <button
+                class="av-stl__dot"
+                type="button"
+                aria-expanded="false"
+                aria-label="{{ product.title | escape }}"
+              >
+                <span class="av-stl__dot-core"></span>
+              </button>
+
+              <a class="av-stl__card" href="{{ product.url }}" tabindex="-1">
+                <span class="av-stl__card-media">
+                  {%- if product.featured_image != blank -%}
+                    {{
+                      product.featured_image
+                      | image_url: width: 240
+                      | image_tag: loading: 'lazy', widths: '120, 180, 240', sizes: '72px', class: 'av-stl__card-img'
+                    }}
+                  {%- endif -%}
+                </span>
+                <span class="av-stl__card-info">
+                  <span class="av-stl__card-title">{{ product.title | escape }}</span>
+                  <span class="av-stl__card-price">
+                    {%- if product.compare_at_price > product.price -%}
+                      <s>{{ product.compare_at_price | money }}</s>
+                    {%- endif -%}
+                    {{ product.price | money }}
+                  </span>
+                </span>
+              </a>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </av-stl>
+</section>
+
+{% style %}
+  .av-stl {
+    background: var(--av-bg);
+    color: var(--av-fg);
+    padding-block: var(--av-pt) var(--av-pb);
+    overflow: clip;
+  }
+
+  @media (max-width: 749px) {
+    .av-stl {
+      padding-block: calc(var(--av-pt) * 0.7) calc(var(--av-pb) * 0.7);
+    }
+  }
+
+  .av-stl__inner {
+    display: grid;
+    gap: 40px;
+    align-items: center;
+    max-width: var(--page-content-width, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 20px);
+  }
+
+  .av-stl__eyebrow {
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--av-accent);
+  }
+
+  .av-stl__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-style: var(--font-heading--style);
+    font-weight: var(--font-heading--weight);
+    font-size: clamp(1.875rem, 4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .av-stl__text {
+    margin: 16px 0 0;
+    max-width: 30rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--av-fg) 70%, transparent);
+  }
+
+  .av-stl__list {
+    display: grid;
+    gap: 10px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-stl__row-link {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px 10px 10px;
+    border: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--av-bg) 60%, #ffffff);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .av-stl__row.is-active .av-stl__row-link {
+    border-color: var(--av-accent);
+    box-shadow: 0 14px 30px -20px rgb(0 0 0 / 0.4);
+  }
+
+  .av-stl__row-media {
+    flex: none;
+    width: 64px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-stl__row-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-stl__row-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .av-stl__row-title {
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .av-stl__row-price {
+    font-size: 0.875rem;
+    color: color-mix(in srgb, var(--av-fg) 68%, transparent);
+  }
+
+  .av-stl__row-arrow {
+    flex: none;
+    color: var(--av-accent);
+    transition: transform 0.25s ease;
+  }
+
+  .av-stl__row-link:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-stl__btn {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 28px;
+    padding: 16px 28px;
+    border-radius: 999px;
+    background: var(--av-fg);
+    color: var(--av-bg);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.25s ease;
+  }
+
+  .av-stl__btn:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-stl__frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--av-radius);
+    background: color-mix(in srgb, var(--av-fg) 8%, transparent);
+  }
+
+  .av-stl__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--av-radius);
+  }
+
+  .av-stl__placeholder {
+    fill: color-mix(in srgb, var(--av-fg) 30%, transparent);
+  }
+
+  .av-stl__pin {
+    position: absolute;
+    inset-inline-start: var(--av-x);
+    inset-block-start: var(--av-y);
+    z-index: 1;
+    translate: -50% -50%;
+  }
+
+  .av-stl__pin.is-open {
+    z-index: 3;
+  }
+
+  .av-stl__dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, #ffffff 55%, transparent);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+  }
+
+  .av-stl__dot-core {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+    transition: background-color 0.25s ease;
+  }
+
+  .av-stl__dot:focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 3px;
+  }
+
+  .av-stl__pin.is-open .av-stl__dot,
+  .av-stl__pin.is-active .av-stl__dot {
+    transform: scale(1.12);
+    background: color-mix(in srgb, var(--av-accent) 40%, transparent);
+  }
+
+  .av-stl__pin.is-open .av-stl__dot-core,
+  .av-stl__pin.is-active .av-stl__dot-core {
+    background: var(--av-accent);
+  }
+
+  .av-stl__card {
+    position: absolute;
+    inset-block-start: calc(100% + 12px);
+    inset-inline-start: 50%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 230px;
+    padding: 10px;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #2f3524;
+    text-decoration: none;
+    box-shadow: 0 24px 48px -20px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 8px;
+    transition: opacity 0.25s ease, translate 0.25s ease, visibility 0.25s;
+  }
+
+  .av-stl__pin.is-open .av-stl__card {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+  }
+
+  .av-stl__pin[data-flip-x='start'] .av-stl__card {
+    inset-inline-start: 0;
+    translate: 0 8px;
+  }
+
+  .av-stl__pin[data-flip-x='start'].is-open .av-stl__card {
+    translate: 0 0;
+  }
+
+  .av-stl__pin[data-flip-x='end'] .av-stl__card {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    translate: 0 8px;
+  }
+
+  .av-stl__pin[data-flip-x='end'].is-open .av-stl__card {
+    translate: 0 0;
+  }
+
+  .av-stl__pin[data-flip-y='up'] .av-stl__card {
+    inset-block-start: auto;
+    inset-block-end: calc(100% + 12px);
+  }
+
+  .av-stl__card-media {
+    flex: none;
+    width: 56px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f4eedb;
+  }
+
+  .av-stl__card-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .av-stl__card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .av-stl__card-title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .av-stl__card-price {
+    font-size: 0.8125rem;
+    color: #5d6350;
+  }
+
+  .av-stl__card-price s {
+    margin-inline-end: 6px;
+    opacity: 0.7;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .av-stl__dot-core {
+      animation: av-stl-pulse 2.4s ease-out infinite;
+    }
+  }
+
+  @keyframes av-stl-pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgb(255 255 255 / 0.7);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 14px rgb(255 255 255 / 0);
+    }
+  }
+
+  @media (hover: hover) {
+    .av-stl__row-link:hover {
+      border-color: var(--av-accent);
+      transform: translateY(-2px);
+    }
+
+    .av-stl__row-link:hover .av-stl__row-arrow {
+      transform: translateX(4px);
+    }
+
+    .av-stl__btn:hover {
+      background: var(--av-accent);
+    }
+
+    .av-stl__dot:hover {
+      transform: scale(1.12);
+    }
+  }
+
+  @media (min-width: 990px) {
+    .av-stl__inner {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 72px;
+    }
+
+    .av-stl--left .av-stl__stage {
+      order: -1;
+    }
+
+    .av-stl--left .av-stl__inner {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-stl__card {
+      width: 200px;
+    }
+  }
+{% endstyle %}
+
+<script>
+  if (!customElements.get('av-stl')) {
+    customElements.define(
+      'av-stl',
+      class AvStl extends HTMLElement {
+        connectedCallback() {
+          this.pins = [...this.querySelectorAll('[data-pin]')];
+          this.rows = [...this.querySelectorAll('[data-row]')];
+          this.abort = new AbortController();
+          const { signal } = this.abort;
+
+          this.pins.forEach((pin) => {
+            const dot = pin.querySelector('.av-stl__dot');
+            dot.addEventListener(
+              'click',
+              (event) => {
+                event.stopPropagation();
+                this.toggle(pin);
+              },
+              { signal }
+            );
+            pin.addEventListener('pointerenter', () => this.highlight(pin.dataset.pin), { signal });
+            pin.addEventListener('pointerleave', () => this.highlight(null), { signal });
+          });
+
+          this.rows.forEach((row) => {
+            row.addEventListener('pointerenter', () => this.highlight(row.dataset.row), { signal });
+            row.addEventListener('pointerleave', () => this.highlight(null), { signal });
+          });
+
+          document.addEventListener('click', (event) => {
+            if (!this.contains(event.target)) this.closeAll();
+          }, { signal });
+          this.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') this.closeAll();
+          }, { signal });
+        }
+
+        disconnectedCallback() {
+          this.abort?.abort();
+        }
+
+        highlight(id) {
+          this.pins.forEach((pin) => pin.classList.toggle('is-active', pin.dataset.pin === id));
+          this.rows.forEach((row) => row.classList.toggle('is-active', row.dataset.row === id));
+        }
+
+        closeAll() {
+          this.pins.forEach((pin) => {
+            pin.classList.remove('is-open');
+            pin.querySelector('.av-stl__dot').setAttribute('aria-expanded', 'false');
+            pin.querySelector('.av-stl__card').tabIndex = -1;
+          });
+        }
+
+        toggle(pin) {
+          const wasOpen = pin.classList.contains('is-open');
+          this.closeAll();
+          if (wasOpen) return;
+
+          const x = parseFloat(pin.dataset.x);
+          const y = parseFloat(pin.dataset.y);
+          pin.dataset.flipX = x < 28 ? 'start' : x > 72 ? 'end' : '';
+          pin.dataset.flipY = y > 62 ? 'up' : '';
+          pin.classList.add('is-open');
+          pin.querySelector('.av-stl__dot').setAttribute('aria-expanded', 'true');
+          pin.querySelector('.av-stl__card').tabIndex = 0;
+        }
+      }
+    );
+  }
+</script>
+
+{% schema %}
+{
+  "name": "AV Shop the routine",
+  "tag": "section",
+  "class": "av-section",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "max_blocks": 6,
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Shop the routine" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Build a routine you will love" },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "Tap the dots to discover every product in this routine, hand-picked to work beautifully together."
+    },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Shop the full routine" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "header", "content": "Image" },
+    { "type": "image_picker", "id": "image", "label": "Room image" },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Image position",
+      "options": [
+        { "value": "right", "label": "Right of content" },
+        { "value": "left", "label": "Left of content" }
+      ],
+      "default": "right"
+    },
+    { "type": "range", "id": "image_radius", "label": "Image corner radius", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 24 },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#4d5a3a" },
+    { "type": "header", "content": "Spacing" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 56 }
+  ],
+  "blocks": [
+    {
+      "type": "hotspot",
+      "name": "Hotspot",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product" },
+        { "type": "range", "id": "position_x", "label": "Horizontal position", "min": 5, "max": 95, "step": 1, "unit": "%", "default": 30 },
+        { "type": "range", "id": "position_y", "label": "Vertical position", "min": 5, "max": 95, "step": 1, "unit": "%", "default": 40 }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Shop the routine",
+      "category": "AV Sections",
+      "blocks": [
+        { "type": "hotspot", "settings": { "position_x": 28, "position_y": 42 } },
+        { "type": "hotspot", "settings": { "position_x": 62, "position_y": 58 } },
+        { "type": "hotspot", "settings": { "position_x": 74, "position_y": 24 } }
+      ]
+    }
+  ]
+}
+{% endschema %}
