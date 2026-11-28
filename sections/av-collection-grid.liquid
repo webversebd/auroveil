@@ -1168,7 +1168,7 @@
 
   .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list-item {
     display: block;
-    min-width: 0;
+    max-width: 100%;
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list-item .checkbox {
@@ -1347,8 +1347,9 @@
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .facets__inputs-list:not(.facets__inputs-list--swatches, .facets__inputs-list--images) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -1371,7 +1372,8 @@
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__label {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     min-height: 40px;
     gap: 7px;
     padding: 8px 14px;
@@ -1399,6 +1401,11 @@
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__label-text {
     padding-inline-start: 0;
+    white-space: nowrap;
+  }
+
+  .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__count {
+    margin-inline-start: 0;
   }
 
   .av-cg :is(.facets--drawer, .facets--vertical) .checkbox__input:checked + .checkbox__label {
