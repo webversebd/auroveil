@@ -736,11 +736,22 @@ class AvSkinStudio extends HTMLElement {
       });
       return chip;
     });
+    const blotChips = this.#engine.BLOT_OPTIONS.map(({ id, label }) => {
+      const selected = this.#state.answers.blot === id;
+      const chip = h('button', { type: 'button', class: `av-skin__pick${selected ? ' is-selected' : ''}`, 'aria-pressed': String(selected) }, label);
+      chip.addEventListener('click', () => {
+        this.#state.answers.blot = selected ? undefined : id;
+        this.#buildReport();
+      });
+      return chip;
+    });
     return h(
       'div',
       { class: 'av-skin__confirm' },
       h('p', {}, chosen ? 'You confirmed your skin type. Tap another to change it.' : `Does ${classification.skinType.toLowerCase()} match how your skin feels? Tap your type to make the result more accurate.`),
-      h('div', { class: 'av-skin__picks' }, chips)
+      h('div', { class: 'av-skin__picks' }, chips),
+      h('p', {}, 'Optional blotting test: one hour after washing, press a tissue on your face. Where did it pick up oil?'),
+      h('div', { class: 'av-skin__picks' }, blotChips)
     );
   }
 

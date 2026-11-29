@@ -187,14 +187,27 @@ function addScores(target, scores) {
  * Image observations are optional and can shift the result by one point at
  * most, so they never override what the person reported.
  */
+export const BLOT_OPTIONS = [
+  { id: 'all_over', label: 'Oil on forehead, nose and cheeks' },
+  { id: 'forehead_nose', label: 'Oil only on forehead and nose' },
+  { id: 'little', label: 'Little or no oil anywhere' },
+];
+
+const BLOT_SCORES = {
+  all_over: { Oily: 3 },
+  forehead_nose: { Combination: 3 },
+  little: { Dry: 2, Normal: 1 },
+};
+
 export function classifySkin(answers, observations = null) {
-  if (!answers.feel && !answers.daytime && observations && observations.usable) {
+  if (!answers.feel && !answers.daytime && !answers.blot && observations && observations.usable) {
     return classifyFromPhoto(observations);
   }
   const scores = Object.fromEntries(SKIN_TYPES.map((type) => [type, 0]));
 
   addScores(scores, FEEL_SCORES[answers.feel]);
   addScores(scores, DAYTIME_SCORES[answers.daytime]);
+  addScores(scores, BLOT_SCORES[answers.blot]);
   addScores(scores, SENSITIVITY_SCORES[answers.sensitivity]);
   for (const concern of answers.concerns || []) addScores(scores, CONCERN_TYPE_SCORES[concern]);
 
@@ -234,6 +247,7 @@ export function classifySkin(answers, observations = null) {
   } else if (feelType && dayType) {
     reasons.push('Your answers about washing and daytime appearance point in slightly different directions.');
   }
+  if (answers.blot) reasons.push('Your blotting paper test was counted, which is more direct than a photo.');
   if (isSensitive) reasons.push('You described reactions or discomfort that suggest sensitive skin.');
   reasons.push(...imageNotes);
 

@@ -22,7 +22,12 @@ export const ISSUE_MESSAGES = {
   too_dark: 'The photo is too dark. Face a window or turn on a light.',
   too_bright: 'The photo is too bright. Move away from strong light.',
   blurry: 'The photo looks blurry. Hold still and make sure the camera is focused.',
+  uneven_light: 'The light is stronger on one side. Face a window straight on.',
+  color_cast: 'The light is tinting your skin. Move to natural daylight or soft white light.',
 };
+
+const MAX_SIDE_LIGHT_GAP = 0.3;
+const SKIN_RED_SHARE_RANGE = [0.345, 0.5];
 
 /**
  * Loads MediaPipe Face Landmarker. Fails with an Error when the CDN files
@@ -374,6 +379,12 @@ export function analyzeCanvas(canvas, landmarkerResult) {
       .filter(([, rect]) => rect)
       .map(([name, rect]) => [name, regionStats(image, rect, face.meanLuma)])
   );
+  if (stats.leftCheek && stats.rightCheek) {
+    const gap = Math.abs(stats.leftCheek.meanLuma - stats.rightCheek.meanLuma) / face.meanLuma;
+    if (gap > MAX_SIDE_LIGHT_GAP) issues.push('uneven_light');
+  }
+  if (face.chroma < SKIN_RED_SHARE_RANGE[0] || face.chroma > SKIN_RED_SHARE_RANGE[1]) issues.push('color_cast');
+  if (issues.length > 0) return { issues, usable: false };
   const tZone = [stats.forehead, stats.nose].filter(Boolean);
   const cheeks = [stats.leftCheek, stats.rightCheek].filter(Boolean);
   if (tZone.length === 0 || cheeks.length === 0) return { issues: ['not_frontal'], usable: false };
