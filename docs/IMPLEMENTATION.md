@@ -2,7 +2,7 @@
 
 ## What was built
 
-A floating "Skin analysis" button that leads to a skin analysis page. The page runs an optional on-device photo scan, a seven question questionnaire and returns a report with products from the Auroveil catalogue.
+A floating "Skin analysis" button that leads to a skin analysis page. The visitor scans their face (camera or upload), the photo is analyzed on the device, and the report with a skin type estimate and products from the Auroveil catalogue appears straight away. Questions are optional: three to refine the result, or the full seven if the visitor prefers no photo.
 
 All of it is free to run. There are no paid AI APIs, servers or databases.
 

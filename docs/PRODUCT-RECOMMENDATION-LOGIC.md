@@ -16,6 +16,20 @@ Points are added to Normal, Dry, Oily, Combination and Sensitive from the answer
 * The result is **Sensitive** when the Sensitive score reaches 3. The base type is still kept and used for matching.
 * **Confidence label:** High when the top base type leads the second by 4 or more points, Medium for 2 or more, otherwise Low. Sensitive results are capped at Medium. No percentage is shown because none would be meaningful.
 
+### Photo-only estimate (default flow)
+
+When the person scans or uploads a photo and does not answer the washing and daytime questions, the type comes from the photo observations alone:
+
+| Observation | Result |
+| --- | --- |
+| Noticeable shine on forehead, nose and cheeks | Oily |
+| Noticeable shine on forehead and nose only | Combination |
+| Little shine and a rougher surface on the cheeks | Dry |
+| Little shine, normal surface | Normal or Dry, leaning Normal |
+| Typical shine | Normal |
+
+Confidence is Medium at most (Low when the top two types are close). Sensitive skin is never reported from a photo, only from answers. Cheek redness only adds a note that gentle products are a good idea. A single photo cannot reliably show skin type, so the report says this and offers "Refine my result" (concerns, goal, budget) to improve the match.
+
 ## 2. Ingredients to explore
 
 A fixed knowledge table links goals, concerns and skin types to ingredient families with a short plain-language reason. The list is ordered goal, concerns, skin type, capped at eight, and always says what it is based on. It is general education, not a prescription.

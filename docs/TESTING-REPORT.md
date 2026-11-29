@@ -6,8 +6,9 @@ Date: 2026-11-29. Tests ran in the build environment, not in a live browser.
 
 | Suite | Result |
 | --- | --- |
-| Engine logic against a fixture built from the real Auroveil catalogue (face wash, moisturizer, sunscreen, serum, face mask) | 29 of 29 passed |
-| UI flow in jsdom: consent, `?start=` preselect, 7 questions, optional skip, max 4 concerns, configured budget labels, loading, report, product cards, add to cart request, add best matches, delete my data | 33 of 33 passed |
+| Engine logic against a fixture built from the real Auroveil catalogue (face wash, moisturizer, sunscreen, serum, face mask), including photo-only estimates | 35 of 35 passed |
+| UI flow in jsdom, questions path: consent, 7 questions, optional skip, max 4 concerns, configured budget labels, loading, report, product cards, add to cart request, add best matches, delete my data | 31 of 31 passed |
+| UI flow in jsdom, scan path (vision module mocked): upload, straight to report with no questionnaire, photo-based skin type, products, Refine with 3 questions | 12 of 12 passed |
 | Photo analysis with synthetic frames: no face, two faces, small face, turned head, too dark, blurry, valid face, output contains no identity fields | 9 of 9 passed |
 | Section Liquid rendered with mock blocks: JSON config parses, products and variants present | Passed |
 | Shopify Theme Check on the whole theme | No offenses in new or changed files. 9 older offenses in other files were already present |

@@ -188,6 +188,9 @@ function addScores(target, scores) {
  * most, so they never override what the person reported.
  */
 export function classifySkin(answers, observations = null) {
+  if (!answers.feel && !answers.daytime && observations && observations.usable) {
+    return classifyFromPhoto(observations);
+  }
   const scores = Object.fromEntries(SKIN_TYPES.map((type) => [type, 0]));
 
   addScores(scores, FEEL_SCORES[answers.feel]);
@@ -248,6 +251,65 @@ export function classifySkin(answers, observations = null) {
       'This is an estimate from what you told us. It is not a clinical assessment.',
       'Skin changes with season, climate, hormones, stress and the products you use.',
       'Photo observations are experimental and depend heavily on lighting and camera quality.',
+    ],
+  };
+}
+
+/**
+ * Estimate from the photo observations alone, used when the person scanned
+ * their face and did not answer the washing and daytime questions.
+ *
+ * A single photo cannot show skin type reliably, so confidence never goes
+ * above Medium and the result is labelled as a photo-only estimate. Sensitive
+ * skin cannot be judged from a photo and is only reported from answers.
+ */
+export function classifyFromPhoto(observations) {
+  const scores = Object.fromEntries(SKIN_TYPES.map((type) => [type, 0]));
+  const { tZoneShine, cheekShine, texture, redness } = observations;
+  const reasons = [];
+
+  if (tZoneShine === 'higher' && cheekShine === 'higher') {
+    scores.Oily += 3;
+    reasons.push('Your photo showed noticeable shine across the face, which fits oily skin.');
+  } else if (tZoneShine === 'higher') {
+    scores.Combination += 3;
+    reasons.push('Your photo showed shine mainly on the forehead and nose, which fits combination skin.');
+  } else if (tZoneShine === 'lower' && cheekShine === 'lower') {
+    scores.Dry += texture === 'rougher' ? 3 : 1.5;
+    scores.Normal += texture === 'rougher' ? 0 : 1.5;
+    reasons.push(
+      texture === 'rougher'
+        ? 'Your photo showed little shine and a rougher surface, which can fit dry skin.'
+        : 'Your photo showed little shine, which fits normal or dry skin.'
+    );
+  } else {
+    scores.Normal += 2;
+    reasons.push('Your photo showed a typical amount of shine, which fits normal skin.');
+  }
+  if (texture === 'rougher' && scores.Dry === 0) {
+    scores.Dry += 1;
+    reasons.push('The cheeks looked slightly rough, so we leaned a little towards dry.');
+  }
+  if (redness === 'higher') {
+    reasons.push('Some redness showed on the cheeks. Lighting affects this a lot, so we suggest gentle products.');
+  }
+
+  const ranked = BASE_TYPES.map((type) => ({ type, score: scores[type] })).sort((a, b) => b.score - a.score);
+  const baseType = ranked[0].type;
+  const margin = ranked[0].score - ranked[1].score;
+
+  return {
+    skinType: baseType,
+    baseType,
+    isSensitive: false,
+    confidence: margin >= 2 ? 'Medium' : 'Low',
+    reasons,
+    scores,
+    photoOnly: true,
+    limitations: [
+      'This estimate comes from your photo only. A photo cannot reliably show skin type, so please treat it as a starting point.',
+      'Lighting, camera quality, makeup and filters change the result. Answer a few questions to make it more accurate.',
+      'Sensitive skin cannot be judged from a photo.',
     ],
   };
 }

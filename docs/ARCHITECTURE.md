@@ -4,7 +4,8 @@
 
 1. A floating button (bottom left, every page except the analysis page) opens a small menu: scan with camera, upload a photo, or answer questions only.
 2. Each option links to `/pages/skin-analysis?start=<camera|upload|quiz>`. The page opens with that mode preselected.
-3. On the page: consent, optional photo scan, seven questions, report with products from the store.
+3. On the page: consent, then a face scan (camera or upload). The scan result goes straight to a report with the skin type estimate and products from the store, with no questionnaire.
+4. Optional: "Refine my result" asks three quick questions (concerns, goal, budget) and rebuilds the report. People who prefer not to use a photo can choose "Answer questions instead" and answer the full seven questions.
 
 ## Files
 

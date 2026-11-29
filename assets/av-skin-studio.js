@@ -11,6 +11,7 @@
 const MODES = ['camera', 'upload', 'quiz'];
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const DETECT_INTERVAL_MS = 500;
+const REFINE_IDS = ['concerns', 'goal', 'budget'];
 
 function h(tag, props = {}, ...children) {
   const element = document.createElement(tag);
@@ -40,6 +41,10 @@ class AvSkinStudio extends HTMLElement {
   #detectTimer = 0;
   #liveIssues = [];
   #refs = {};
+
+  get #activeQuestions() {
+    return this.#state.refine ? this.#questions.filter((question) => REFINE_IDS.includes(question.id)) : this.#questions;
+  }
 
   async connectedCallback() {
     const configNode = this.querySelector('script[data-config]');
@@ -93,6 +98,8 @@ class AvSkinStudio extends HTMLElement {
       photo: { status: 'idle', issues: [], message: '' },
       observations: null,
       report: null,
+      refine: false,
+      refined: false,
     };
   }
 
@@ -137,15 +144,12 @@ class AvSkinStudio extends HTMLElement {
   }
 
   #progress() {
-    const hasPhoto = this.#state.mode !== 'quiz';
-    const total = this.#questions.length + (hasPhoto ? 1 : 0);
-    let current = 0;
-    if (this.#state.view === 'photo') current = 1;
-    if (this.#state.view === 'quiz') current = this.#state.qIndex + 1 + (hasPhoto ? 1 : 0);
+    const total = this.#activeQuestions.length;
+    const current = this.#state.qIndex + 1;
     return h(
       'div',
       { class: 'av-skin__progress' },
-      h('p', { class: 'av-skin__progress-label' }, `Step ${current} of ${total}`),
+      h('p', { class: 'av-skin__progress-label' }, `Question ${current} of ${total}`),
       h(
         'div',
         {
@@ -170,56 +174,50 @@ class AvSkinStudio extends HTMLElement {
   /* ---------------------------------------------------------------- */
 
   #viewWelcome() {
-    const { mode, consent } = this.#state;
-    const modeOptions = [
-      { id: 'camera', title: 'Scan with camera', text: 'Take a quick photo. It is analyzed on your device only.' },
-      { id: 'upload', title: 'Upload a photo', text: 'Pick a clear, front-facing photo from your device.' },
-      { id: 'quiz', title: 'Questions only', text: 'Skip the photo and answer a few questions.' },
+    const { consent } = this.#state;
+    const options = [
+      { id: 'camera', label: 'Scan my face with camera', primary: true },
+      { id: 'upload', label: 'Upload a photo', primary: false },
+      { id: 'quiz', label: 'Answer questions instead', primary: false },
     ].filter((option) => this.#config.modes.includes(option.id));
-    if (!modeOptions.some((option) => option.id === this.#state.mode)) this.#state.mode = modeOptions[0].id;
 
-    const startButton = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary', disabled: !consent }, this.#config.text.startLabel);
-    startButton.addEventListener('click', () => {
-      this.#state.view = this.#state.mode === 'quiz' ? 'quiz' : 'photo';
-      this.#state.qIndex = 0;
-      this.#state.photo = { status: 'idle', issues: [], message: '' };
-      this.#render();
+    const buttons = options.map((option) => {
+      const button = h(
+        'button',
+        { type: 'button', class: `av-skin__btn ${option.primary ? 'av-skin__btn--primary' : 'av-skin__btn--secondary'}`, 'data-mode': option.id, disabled: !consent },
+        option.label
+      );
+      button.addEventListener('click', () => {
+        this.#state.mode = option.id;
+        this.#state.refine = false;
+        this.#state.qIndex = 0;
+        this.#state.view = option.id === 'quiz' ? 'quiz' : 'photo';
+        this.#state.photo = { status: 'idle', issues: [], message: '' };
+        this.#render();
+      });
+      return button;
     });
 
     const consentBox = h('input', { type: 'checkbox', id: 'av-skin-consent', checked: consent });
     consentBox.addEventListener('change', () => {
       this.#state.consent = consentBox.checked;
-      startButton.disabled = !consentBox.checked;
+      buttons.forEach((button) => (button.disabled = !consentBox.checked));
     });
 
     return h(
       'div',
       { class: 'av-skin__panel' },
-      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Before we begin'),
-      h(
-        'fieldset',
-        { class: 'av-skin__fieldset' },
-        h('legend', { class: 'av-skin__legend' }, 'How would you like to start?'),
-        h(
-          'div',
-          { class: 'av-skin__choices' },
-          modeOptions.map((option) => {
-            const input = h('input', { type: 'radio', name: 'av-skin-mode', value: option.id, checked: option.id === this.#state.mode });
-            input.addEventListener('change', () => (this.#state.mode = option.id));
-            return h('label', { class: 'av-skin__choice' }, input, h('span', { class: 'av-skin__choice-body' }, h('strong', {}, option.title), h('span', {}, option.text)));
-          })
-        )
-      ),
+      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Scan your face, get your routine'),
+      h('p', { class: 'av-skin__lede' }, 'We look at one photo on your device, estimate your skin type and suggest products from our store. It takes about a minute.'),
       h(
         'ul',
         { class: 'av-skin__privacy' },
         h('li', {}, 'Photos never leave your device. Nothing is uploaded or stored.'),
         h('li', {}, 'The camera switches off as soon as you capture a photo or leave this step.'),
-        h('li', {}, 'We do not estimate age, gender, ethnicity, identity or health conditions.'),
-        h('li', {}, 'Your answers stay in this tab and are cleared when you reset or close the page.')
+        h('li', {}, 'We do not estimate age, gender, ethnicity, identity or health conditions.')
       ),
       h('div', { class: 'av-skin__consent' }, consentBox, h('label', { for: 'av-skin-consent' }, this.#config.text.consent)),
-      h('div', { class: 'av-skin__actions' }, startButton),
+      h('div', { class: 'av-skin__actions' }, buttons),
       this.#disclaimer()
     );
   }
@@ -230,10 +228,10 @@ class AvSkinStudio extends HTMLElement {
 
   #viewPhoto() {
     const { mode, photo } = this.#state;
-    const body = h('div', { class: 'av-skin__panel' }, this.#progress());
+    const body = h('div', { class: 'av-skin__panel' });
     body.append(h('h2', { class: 'av-skin__title', 'data-focus': '' }, mode === 'camera' ? 'Scan with your camera' : 'Upload a photo'));
 
-    const skip = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Skip the photo');
+    const skip = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Answer questions instead');
     skip.addEventListener('click', () => this.#continueWithoutPhoto());
     const back = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Back');
     back.addEventListener('click', () => {
@@ -259,22 +257,6 @@ class AvSkinStudio extends HTMLElement {
         h('div', { class: 'av-skin__video-wrap' }, this.#refs.video),
         this.#refs.hint,
         h('div', { class: 'av-skin__actions' }, back, skip, this.#refs.capture)
-      );
-      return body;
-    }
-
-    if (photo.status === 'ready') {
-      const next = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Continue to questions');
-      next.addEventListener('click', () => {
-        this.#state.view = 'quiz';
-        this.#state.qIndex = 0;
-        this.#render();
-      });
-      const retake = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, mode === 'camera' ? 'Retake photo' : 'Choose another photo');
-      retake.addEventListener('click', () => this.#resetPhoto());
-      body.append(
-        h('p', { class: 'av-skin__success', role: 'status' }, 'Your photo was analyzed on this device and then discarded. Only a few general observations were kept in this tab.'),
-        h('div', { class: 'av-skin__actions' }, retake, next)
       );
       return body;
     }
@@ -450,7 +432,9 @@ class AvSkinStudio extends HTMLElement {
       this.#state.photo = { status: 'error', issues: observations.issues, message: 'This photo is not clear enough for the experimental scan.' };
     } else {
       this.#state.observations = observations;
-      this.#state.photo = { status: 'ready', issues: [], message: '' };
+      this.#state.photo = { status: 'idle', issues: [], message: '' };
+      this.#startReport();
+      return;
     }
     this.#render();
   }
@@ -482,8 +466,8 @@ class AvSkinStudio extends HTMLElement {
   /* ---------------------------------------------------------------- */
 
   #viewQuestion() {
-    const question = this.#questions[this.#state.qIndex];
-    const isLast = this.#state.qIndex === this.#questions.length - 1;
+    const question = this.#activeQuestions[this.#state.qIndex];
+    const isLast = this.#state.qIndex === this.#activeQuestions.length - 1;
     const isMulti = question.type === 'multi';
     const current = this.#state.answers[question.id];
 
@@ -528,11 +512,16 @@ class AvSkinStudio extends HTMLElement {
   }
 
   #advance() {
-    if (this.#state.qIndex < this.#questions.length - 1) {
+    if (this.#state.qIndex < this.#activeQuestions.length - 1) {
       this.#state.qIndex += 1;
       this.#render();
       return;
     }
+    if (this.#state.refine) this.#state.refined = true;
+    this.#startReport();
+  }
+
+  #startReport() {
     this.#state.view = 'loading';
     this.#render();
     window.setTimeout(() => this.#buildReport(), 600);
@@ -542,8 +531,8 @@ class AvSkinStudio extends HTMLElement {
     if (this.#state.qIndex > 0) {
       this.#state.qIndex -= 1;
     } else {
-      this.#state.view = this.#state.mode === 'quiz' ? 'welcome' : 'photo';
-      if (this.#state.view === 'photo') this.#state.photo = this.#state.observations ? { status: 'ready', issues: [], message: '' } : { status: 'idle', issues: [], message: '' };
+      this.#state.view = this.#state.refine ? 'report' : 'welcome';
+      this.#state.refine = false;
     }
     this.#render();
   }
@@ -597,6 +586,18 @@ class AvSkinStudio extends HTMLElement {
 
     const root = h('div', { class: 'av-skin__report' });
 
+    let refineBlock = null;
+    if (classification.photoOnly && !this.#state.refined) {
+      const refine = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary av-skin__btn--small' }, 'Refine my result');
+      refine.addEventListener('click', () => {
+        this.#state.refine = true;
+        this.#state.qIndex = 0;
+        this.#state.view = 'quiz';
+        this.#render();
+      });
+      refineBlock = h('div', { class: 'av-skin__refine' }, h('p', {}, 'Want a more accurate result? Answer three quick questions about your concerns, goal and budget.'), refine);
+    }
+
     root.append(
       h(
         'section',
@@ -609,6 +610,7 @@ class AvSkinStudio extends HTMLElement {
         observationLines.length
           ? h('div', { class: 'av-skin__observations' }, h('h3', {}, 'Photo observations (experimental)'), h('ul', { class: 'av-skin__list' }, observationLines.map((line) => h('li', {}, line))))
           : null,
+        refineBlock,
         h('details', { class: 'av-skin__details' }, h('summary', {}, 'Limitations of this estimate'), h('ul', { class: 'av-skin__list' }, classification.limitations.map((line) => h('li', {}, line))))
       ),
       this.#disclaimer(),
@@ -620,7 +622,7 @@ class AvSkinStudio extends HTMLElement {
           'div',
           { class: 'av-skin__chips' },
           profile.concerns.length ? profile.concerns.map((id) => h('span', { class: 'av-skin__chip' }, engine.concernLabel(id))) : h('span', { class: 'av-skin__muted' }, 'No specific concerns selected'),
-          h('span', { class: 'av-skin__chip av-skin__chip--goal' }, `Goal: ${engine.goalLabel(profile.goal)}`)
+          profile.goal ? h('span', { class: 'av-skin__chip av-skin__chip--goal' }, `Goal: ${engine.goalLabel(profile.goal)}`) : null
         )
       ),
       h(
@@ -786,6 +788,7 @@ class AvSkinStudio extends HTMLElement {
     const retake = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, 'Retake the scan');
     retake.addEventListener('click', () => {
       this.#state.view = 'photo';
+      this.#state.refine = false;
       this.#state.mode = this.#state.mode === 'quiz' ? this.#config.modes.find((mode) => mode !== 'quiz') || 'quiz' : this.#state.mode;
       this.#state.report = null;
       this.#resetPhoto();
