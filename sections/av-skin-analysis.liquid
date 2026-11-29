@@ -1,0 +1,253 @@
+{%- liquid
+  assign s = section.settings
+  assign low_max = s.budget_low_max | times: 100
+  assign mid_max = s.budget_mid_max | times: 100
+  if mid_max <= low_max
+    assign mid_max = low_max | times: 2
+  endif
+
+  assign modes = '"quiz"'
+  if s.enable_upload
+    assign modes = '"upload",' | append: modes
+  endif
+  if s.enable_camera
+    assign modes = '"camera",' | append: modes
+  endif
+-%}
+
+{{ 'av-skin-studio.css' | asset_url | stylesheet_tag }}
+
+<section
+  class="av-skin"
+  style="
+    --av-bg: {{ s.background_color | default: '#f9f3e3' }};
+    --av-fg: {{ s.text_color | default: '#2f3524' }};
+    --av-accent: {{ s.accent_color | default: '#d99a38' }};
+    --av-panel: {{ s.panel_color | default: '#2f3524' }};
+    --av-card: {{ s.card_color | default: '#fffdf7' }};
+    --av-radius: {{ s.radius }}px;
+    --av-pt: {{ s.padding_top }}px;
+    --av-pb: {{ s.padding_bottom }}px;
+  "
+>
+  <div class="av-skin__inner">
+    <header class="av-skin__header">
+      <h1 class="av-skin__heading-main">{{ s.heading | escape }}</h1>
+      {%- if s.intro != blank -%}
+        <p class="av-skin__intro">{{ s.intro | escape }}</p>
+      {%- endif -%}
+    </header>
+
+    <av-skin-studio id="av-skin-{{ section.id }}">
+      <p class="av-skin__sr" data-live aria-live="polite"></p>
+      <div data-stage>
+        <noscript>
+          <p class="av-skin__noscript">The skin analysis needs JavaScript. Please enable it and reload this page.</p>
+        </noscript>
+      </div>
+
+      <script type="application/json" data-config>
+        {
+          "engineSrc": {{ 'av-skin-engine.js' | asset_url | json }},
+          "visionSrc": {{ 'av-skin-vision.js' | asset_url | json }},
+          "mediapipe": {
+            "bundle": {{ s.mediapipe_bundle | json }},
+            "wasm": {{ s.mediapipe_wasm | json }},
+            "model": {{ s.mediapipe_model | json }}
+          },
+          "moneyFormat": {{ shop.money_format | json }},
+          "modes": [{{ modes }}],
+          "text": {
+            "startLabel": {{ s.start_label | json }},
+            "consent": {{ s.consent | json }}
+          },
+          "options": {
+            "perStep": {{ s.per_step }},
+            "showCompare": {{ s.show_compare }},
+            "showAdd": {{ s.show_add }},
+            "showRoutineAdd": {{ s.show_routine_add }}
+          },
+          "budget": {
+            "lowMax": {{ low_max }},
+            "midMax": {{ mid_max }},
+            "lowMaxFormatted": {{ low_max | money_without_trailing_zeros | json }},
+            "midMaxFormatted": {{ mid_max | money_without_trailing_zeros | json }}
+          },
+          "urls": {
+            "cartAdd": {{ routes.cart_add_url | append: '.js' | json }},
+            "cartJson": {{ routes.cart_url | append: '.js' | json }}
+          },
+          "steps": [
+            {%- for block in section.blocks -%}
+              {%- assign source = block.settings.collection -%}
+              {
+                "step": {{ block.settings.step | json }},
+                "products": [
+                  {%- if source != blank -%}
+                    {%- for product in source.products limit: 50 -%}
+                      {
+                        "id": {{ product.id }},
+                        "title": {{ product.title | json }},
+                        "url": {{ product.url | json }},
+                        "type": {{ product.type | json }},
+                        "vendor": {{ product.vendor | json }},
+                        "tags": {{ product.tags | json }},
+                        "description": {{ product.description | strip_html | strip_newlines | truncate: 400, '' | json }},
+                        "available": {{ product.available }},
+                        "price": {{ product.price }},
+                        "image": {{ product.featured_image | image_url: width: 480 | json }},
+                        "image2x": {{ product.featured_image | image_url: width: 800 | json }},
+                        "imageAlt": {{ product.featured_image.alt | default: product.title | json }},
+                        "variants": [
+                          {%- for variant in product.variants limit: 20 -%}
+                            {
+                              "id": {{ variant.id }},
+                              "title": {{ variant.title | json }},
+                              "price": {{ variant.price }},
+                              "priceFormatted": {{ variant.price | money_without_trailing_zeros | json }},
+                              "compareAt": {{ variant.compare_at_price | default: 0 }},
+                              "compareFormatted": {{ variant.compare_at_price | money_without_trailing_zeros | json }},
+                              "available": {{ variant.available }}
+                            }{% unless forloop.last %},{% endunless %}
+                          {%- endfor -%}
+                        ]
+                      }{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  {%- endif -%}
+                ]
+              }{% unless forloop.last %},{% endunless %}
+            {%- endfor -%}
+          ]
+        }
+      </script>
+    </av-skin-studio>
+  </div>
+</section>
+
+<script src="{{ 'av-skin-studio.js' | asset_url }}" type="module"></script>
+
+{% schema %}
+{
+  "name": "AV Skin analysis",
+  "class": "av-skin-section",
+  "enabled_on": { "templates": ["page"] },
+  "settings": [
+    { "type": "header", "content": "Content" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find your skin routine" },
+    {
+      "type": "textarea",
+      "id": "intro",
+      "label": "Introduction",
+      "default": "Answer a few questions, add an optional photo scan, and get a routine built from products we sell. Free, private and ready in about two minutes."
+    },
+    { "type": "text", "id": "start_label", "label": "Start button label", "default": "Start my analysis" },
+    {
+      "type": "textarea",
+      "id": "consent",
+      "label": "Consent text",
+      "default": "I am 18 or older. I agree to have my answers and, if I choose a scan, my photo processed on this device. Nothing is uploaded or stored."
+    },
+    { "type": "header", "content": "Photo scan" },
+    { "type": "checkbox", "id": "enable_camera", "label": "Allow camera scan", "default": true },
+    { "type": "checkbox", "id": "enable_upload", "label": "Allow photo upload", "default": true },
+    {
+      "type": "text",
+      "id": "mediapipe_bundle",
+      "label": "MediaPipe script URL",
+      "info": "Loaded only after the visitor starts a scan. Replace with a self-hosted file if you prefer.",
+      "default": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+    },
+    {
+      "type": "text",
+      "id": "mediapipe_wasm",
+      "label": "MediaPipe WASM folder URL",
+      "default": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    },
+    {
+      "type": "text",
+      "id": "mediapipe_model",
+      "label": "Face landmarker model URL",
+      "default": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+    },
+    { "type": "header", "content": "Budget" },
+    {
+      "type": "number",
+      "id": "budget_low_max",
+      "label": "Low budget up to",
+      "info": "Total for a full routine, in your store currency.",
+      "default": 1500
+    },
+    {
+      "type": "number",
+      "id": "budget_mid_max",
+      "label": "Medium budget up to",
+      "info": "Anything above this counts as a high budget.",
+      "default": 3500
+    },
+    { "type": "header", "content": "Products" },
+    {
+      "type": "range",
+      "id": "per_step",
+      "label": "Products per routine step",
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "default": 2
+    },
+    { "type": "checkbox", "id": "show_compare", "label": "Show compare-at prices", "default": true },
+    { "type": "checkbox", "id": "show_add", "label": "Show Add to cart buttons", "default": true },
+    { "type": "checkbox", "id": "show_routine_add", "label": "Show Add best matches to cart", "default": true },
+    { "type": "header", "content": "Style" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#f9f3e3" },
+    { "type": "color", "id": "card_color", "label": "Card background", "default": "#fffdf7" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#2f3524" },
+    { "type": "color", "id": "panel_color", "label": "Buttons and selected states", "default": "#2f3524" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#d99a38" },
+    { "type": "range", "id": "radius", "label": "Corner radius", "min": 8, "max": 40, "step": 2, "unit": "px", "default": 24 },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 48 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 64 }
+  ],
+  "blocks": [
+    {
+      "type": "routine_step",
+      "name": "Routine step",
+      "limit": 12,
+      "settings": [
+        {
+          "type": "select",
+          "id": "step",
+          "label": "Routine step",
+          "options": [
+            { "value": "cleanser", "label": "Cleanser" },
+            { "value": "toner", "label": "Toner" },
+            { "value": "essence", "label": "Essence" },
+            { "value": "serum", "label": "Serum" },
+            { "value": "eye", "label": "Eye care" },
+            { "value": "moisturizer", "label": "Moisturizer" },
+            { "value": "sunscreen", "label": "Sunscreen" },
+            { "value": "mask", "label": "Face mask" }
+          ],
+          "default": "cleanser"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "Only products in this collection are recommended for this step."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "AV Skin analysis",
+      "blocks": [
+        { "type": "routine_step", "settings": { "step": "cleanser" } },
+        { "type": "routine_step", "settings": { "step": "serum" } },
+        { "type": "routine_step", "settings": { "step": "moisturizer" } },
+        { "type": "routine_step", "settings": { "step": "sunscreen" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

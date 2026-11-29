@@ -2170,5 +2170,22 @@
         "info": "Leave empty to keep the progress color."
       }
     ]
+  },
+  {
+    "name": "AV skin analysis",
+    "settings": [
+      { "type": "header", "content": "Floating button" },
+      { "type": "checkbox", "id": "av_skin_fab_enabled", "label": "Show the floating skin analysis button", "default": true },
+      { "type": "page", "id": "av_skin_page", "label": "Skin analysis page", "info": "Create a page with the skin-analysis template and select it here. If empty, /pages/skin-analysis is used." },
+      { "type": "text", "id": "av_skin_fab_label", "label": "Button label", "default": "Skin analysis" },
+      { "type": "text", "id": "av_skin_menu_heading", "label": "Menu heading", "default": "Find your skin routine" },
+      { "type": "text", "id": "av_skin_menu_text", "label": "Menu text", "default": "Free, private and ready in about two minutes." },
+      { "type": "header", "content": "Menu options" },
+      { "type": "checkbox", "id": "av_skin_enable_camera", "label": "Show camera scan", "default": true },
+      { "type": "text", "id": "av_skin_camera_label", "label": "Camera scan label", "default": "Scan with camera" },
+      { "type": "checkbox", "id": "av_skin_enable_upload", "label": "Show photo upload", "default": true },
+      { "type": "text", "id": "av_skin_upload_label", "label": "Photo upload label", "default": "Upload a photo" },
+      { "type": "text", "id": "av_skin_quiz_label", "label": "Questions-only label", "default": "Answer questions only" }
+    ]
   }
 ]

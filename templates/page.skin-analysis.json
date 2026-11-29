@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "main": {
+      "type": "av-skin-analysis",
+      "blocks": {
+        "cleanser": { "type": "routine_step", "settings": { "step": "cleanser", "collection": "face-wash" } },
+        "serum": { "type": "routine_step", "settings": { "step": "serum", "collection": "serum" } },
+        "moisturizer": { "type": "routine_step", "settings": { "step": "moisturizer", "collection": "moisturizer" } },
+        "sunscreen": { "type": "routine_step", "settings": { "step": "sunscreen", "collection": "sunscreen" } },
+        "mask": { "type": "routine_step", "settings": { "step": "mask", "collection": "face-mask" } }
+      },
+      "block_order": ["cleanser", "serum", "moisturizer", "sunscreen", "mask"],
+      "settings": {}
+    }
+  },
+  "order": ["main"]
+}

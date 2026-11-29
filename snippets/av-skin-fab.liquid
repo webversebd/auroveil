@@ -1,0 +1,236 @@
+{% doc %}
+  Floating skin analysis button.
+
+  Opens a small menu (native popover, no JavaScript) with the available scan options. Each option
+  links to the skin analysis page, which then starts in the chosen mode.
+
+  @example
+  {% render 'av-skin-fab' %}
+{% enddoc %}
+
+{%- liquid
+  assign page_url = settings.av_skin_page.url
+  if page_url == blank
+    assign page_url = routes.root_url | append: 'pages/skin-analysis'
+  endif
+-%}
+
+<div class="av-skin-fab">
+  <button
+    type="button"
+    class="av-skin-fab__button"
+    popovertarget="av-skin-fab-menu"
+    aria-haspopup="true"
+  >
+    <svg class="av-skin-fab__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path>
+      <path d="M9 10v1M15 10v1M9.5 15c.7.7 1.5 1 2.5 1s1.8-.3 2.5-1"></path>
+    </svg>
+    <span>{{ settings.av_skin_fab_label | escape }}</span>
+  </button>
+
+  <a class="av-skin-fab__fallback" href="{{ page_url }}">
+    <span>{{ settings.av_skin_fab_label | escape }}</span>
+  </a>
+
+  <div id="av-skin-fab-menu" class="av-skin-fab__menu" popover role="dialog" aria-label="{{ settings.av_skin_menu_heading | escape }}">
+    <div class="av-skin-fab__menu-head">
+      <p class="av-skin-fab__menu-title">{{ settings.av_skin_menu_heading | escape }}</p>
+      <button type="button" class="av-skin-fab__close" popovertarget="av-skin-fab-menu" popovertargetaction="hide" aria-label="{{ 'actions.close' | t }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    {%- if settings.av_skin_menu_text != blank -%}
+      <p class="av-skin-fab__menu-text">{{ settings.av_skin_menu_text | escape }}</p>
+    {%- endif -%}
+    <ul class="av-skin-fab__options">
+      {%- if settings.av_skin_enable_camera -%}
+        <li>
+          <a href="{{ page_url }}?start=camera">
+            <span class="av-skin-fab__option-title">{{ settings.av_skin_camera_label | escape }}</span>
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if settings.av_skin_enable_upload -%}
+        <li>
+          <a href="{{ page_url }}?start=upload">
+            <span class="av-skin-fab__option-title">{{ settings.av_skin_upload_label | escape }}</span>
+          </a>
+        </li>
+      {%- endif -%}
+      <li>
+        <a href="{{ page_url }}?start=quiz">
+          <span class="av-skin-fab__option-title">{{ settings.av_skin_quiz_label | escape }}</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</div>
+
+{% stylesheet %}
+  .av-skin-fab {
+    --av-skin-bg: #2f3524;
+    --av-skin-fg: #f9f3e3;
+    --av-skin-accent: #d99a38;
+    --av-skin-offset-x: 24px;
+    --av-skin-offset-y: 24px;
+
+    position: fixed;
+    inset: auto auto var(--av-skin-offset-y) var(--av-skin-offset-x);
+    z-index: 29;
+  }
+
+  body:has(.av-mnav__bar) .av-skin-fab {
+    --av-skin-offset-x: 16px;
+  }
+
+  .av-skin-fab__button,
+  .av-skin-fab__fallback {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 20px 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--av-skin-bg);
+    color: var(--av-skin-fg);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.22), 0 2px 6px rgb(0 0 0 / 0.12);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .av-skin-fab__icon {
+    color: var(--av-skin-accent);
+  }
+
+  .av-skin-fab__button:focus-visible,
+  .av-skin-fab__fallback:focus-visible,
+  .av-skin-fab__options a:focus-visible,
+  .av-skin-fab__close:focus-visible {
+    outline: 2px solid var(--av-skin-accent);
+    outline-offset: 3px;
+  }
+
+  .av-skin-fab__fallback {
+    display: none;
+  }
+
+  @supports not selector(:popover-open) {
+    .av-skin-fab__button,
+    .av-skin-fab__menu {
+      display: none;
+    }
+
+    .av-skin-fab__fallback {
+      display: inline-flex;
+    }
+  }
+
+  .av-skin-fab__menu {
+    position: fixed;
+    inset: auto auto calc(var(--av-skin-offset-y) + 64px) var(--av-skin-offset-x);
+    width: min(320px, calc(100vw - 32px));
+    margin: 0;
+    padding: 18px;
+    border: 1px solid rgb(47 53 36 / 0.14);
+    border-radius: 20px;
+    background: #fffdf7;
+    color: #2f3524;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.2);
+  }
+
+  .av-skin-fab__menu-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .av-skin-fab__menu-title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-weight: var(--font-heading--weight);
+    font-size: 1.125rem;
+    line-height: 1.25;
+  }
+
+  .av-skin-fab__close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .av-skin-fab__menu-text {
+    margin: 6px 0 14px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    opacity: 0.75;
+  }
+
+  .av-skin-fab__options {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-skin-fab__options a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid rgb(47 53 36 / 0.2);
+    border-radius: 14px;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  @media (hover: hover) {
+    .av-skin-fab__button:hover,
+    .av-skin-fab__fallback:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgb(0 0 0 / 0.26), 0 2px 6px rgb(0 0 0 / 0.12);
+    }
+
+    .av-skin-fab__options a:hover {
+      background: #2f3524;
+      color: #f9f3e3;
+    }
+  }
+
+  @media (max-width: 749px) {
+    .av-skin-fab {
+      --av-skin-offset-x: 16px;
+      --av-skin-offset-y: 16px;
+    }
+
+    body:has(.av-mnav__bar) .av-skin-fab {
+      --av-skin-offset-y: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .av-skin-fab__button,
+    .av-skin-fab__fallback,
+    .av-skin-fab__options a {
+      transition: none;
+    }
+  }
+{% endstylesheet %}

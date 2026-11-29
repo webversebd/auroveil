@@ -1,0 +1,864 @@
+/**
+ * Auroveil Skin Analysis Studio.
+ *
+ * <av-skin-studio> renders a multi-step flow: consent, optional camera or
+ * photo scan, a seven question questionnaire and a report with products from
+ * the store catalogue. Nothing is uploaded or stored: all answers live in
+ * memory on this page and the optional photo is discarded right after it is
+ * analyzed on the device.
+ */
+
+const MODES = ['camera', 'upload', 'quiz'];
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const DETECT_INTERVAL_MS = 500;
+
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === 'class') element.className = value;
+    else if (key.startsWith('on')) element.addEventListener(key.slice(2), value);
+    else if (value === true) element.setAttribute(key, '');
+    else element.setAttribute(key, value);
+  }
+  for (const child of children.flat()) {
+    if (child === null || child === undefined || child === false) continue;
+    element.append(child.nodeType ? child : document.createTextNode(String(child)));
+  }
+  return element;
+}
+
+class AvSkinStudio extends HTMLElement {
+  #abort = new AbortController();
+  #config = null;
+  #engine = null;
+  #vision = null;
+  #questions = [];
+  #state = null;
+  #stream = null;
+  #landmarker = null;
+  #detectTimer = 0;
+  #liveIssues = [];
+  #refs = {};
+
+  async connectedCallback() {
+    const configNode = this.querySelector('script[data-config]');
+    if (!configNode || this.#config) return;
+    this.#config = JSON.parse(configNode.textContent);
+    this.#config.steps = this.#mergeSteps(this.#config.steps);
+    this.#refs.stage = this.querySelector('[data-stage]');
+    this.#refs.live = this.querySelector('[data-live]');
+
+    this.#state = this.#initialState();
+    const start = new URLSearchParams(window.location.search).get('start');
+    if (MODES.includes(start)) this.#state.mode = start;
+
+    const { signal } = this.#abort;
+    window.addEventListener('pagehide', () => this.#releaseDevices(), { signal });
+    document.addEventListener('visibilitychange', () => document.hidden && this.#handleHidden(), { signal });
+
+    try {
+      this.#engine = await import(this.#config.engineSrc);
+      this.#questions = this.#engine.withBudgetOptions(this.#engine.QUESTIONS, this.#config.budget);
+    } catch (error) {
+      this.#renderFatal();
+      return;
+    }
+    this.#render();
+  }
+
+  disconnectedCallback() {
+    this.#abort.abort();
+    this.#releaseDevices();
+  }
+
+  /** Combines blocks that use the same step and removes duplicate products. */
+  #mergeSteps(steps) {
+    const merged = new Map();
+    for (const entry of steps) {
+      const bucket = merged.get(entry.step) || new Map();
+      for (const product of entry.products) bucket.set(product.id, product);
+      merged.set(entry.step, bucket);
+    }
+    return [...merged].map(([step, products]) => ({ step, products: [...products.values()] }));
+  }
+
+  #initialState() {
+    return {
+      view: 'welcome',
+      mode: 'camera',
+      consent: false,
+      qIndex: 0,
+      answers: { concerns: [] },
+      photo: { status: 'idle', issues: [], message: '' },
+      observations: null,
+      report: null,
+    };
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Rendering helpers                                                  */
+  /* ---------------------------------------------------------------- */
+
+  #announce(message) {
+    if (this.#refs.live) this.#refs.live.textContent = message;
+  }
+
+  #mount(view, focusSelector = '[data-focus]') {
+    this.#refs.stage.replaceChildren(view);
+    const target = view.querySelector(focusSelector);
+    if (target) {
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: false });
+    }
+  }
+
+  #render() {
+    const { view } = this.#state;
+    if (view !== 'photo') this.#releaseDevices();
+    const views = {
+      welcome: () => this.#viewWelcome(),
+      photo: () => this.#viewPhoto(),
+      quiz: () => this.#viewQuestion(),
+      loading: () => this.#viewLoading(),
+      report: () => this.#viewReport(),
+    };
+    this.#mount(views[view]());
+  }
+
+  #renderFatal() {
+    this.#refs.stage.replaceChildren(
+      h(
+        'div',
+        { class: 'av-skin__panel', role: 'alert' },
+        h('p', {}, 'The skin analysis could not start. Please refresh the page and try again.')
+      )
+    );
+  }
+
+  #progress() {
+    const hasPhoto = this.#state.mode !== 'quiz';
+    const total = this.#questions.length + (hasPhoto ? 1 : 0);
+    let current = 0;
+    if (this.#state.view === 'photo') current = 1;
+    if (this.#state.view === 'quiz') current = this.#state.qIndex + 1 + (hasPhoto ? 1 : 0);
+    return h(
+      'div',
+      { class: 'av-skin__progress' },
+      h('p', { class: 'av-skin__progress-label' }, `Step ${current} of ${total}`),
+      h(
+        'div',
+        {
+          class: 'av-skin__bar',
+          role: 'progressbar',
+          'aria-valuemin': '0',
+          'aria-valuemax': String(total),
+          'aria-valuenow': String(current),
+          'aria-label': 'Progress',
+        },
+        h('span', { class: 'av-skin__bar-fill', style: `width:${(current / total) * 100}%` })
+      )
+    );
+  }
+
+  #disclaimer() {
+    return h('p', { class: 'av-skin__disclaimer' }, this.#engine.DISCLAIMER);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Welcome                                                            */
+  /* ---------------------------------------------------------------- */
+
+  #viewWelcome() {
+    const { mode, consent } = this.#state;
+    const modeOptions = [
+      { id: 'camera', title: 'Scan with camera', text: 'Take a quick photo. It is analyzed on your device only.' },
+      { id: 'upload', title: 'Upload a photo', text: 'Pick a clear, front-facing photo from your device.' },
+      { id: 'quiz', title: 'Questions only', text: 'Skip the photo and answer a few questions.' },
+    ].filter((option) => this.#config.modes.includes(option.id));
+    if (!modeOptions.some((option) => option.id === this.#state.mode)) this.#state.mode = modeOptions[0].id;
+
+    const startButton = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary', disabled: !consent }, this.#config.text.startLabel);
+    startButton.addEventListener('click', () => {
+      this.#state.view = this.#state.mode === 'quiz' ? 'quiz' : 'photo';
+      this.#state.qIndex = 0;
+      this.#state.photo = { status: 'idle', issues: [], message: '' };
+      this.#render();
+    });
+
+    const consentBox = h('input', { type: 'checkbox', id: 'av-skin-consent', checked: consent });
+    consentBox.addEventListener('change', () => {
+      this.#state.consent = consentBox.checked;
+      startButton.disabled = !consentBox.checked;
+    });
+
+    return h(
+      'div',
+      { class: 'av-skin__panel' },
+      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Before we begin'),
+      h(
+        'fieldset',
+        { class: 'av-skin__fieldset' },
+        h('legend', { class: 'av-skin__legend' }, 'How would you like to start?'),
+        h(
+          'div',
+          { class: 'av-skin__choices' },
+          modeOptions.map((option) => {
+            const input = h('input', { type: 'radio', name: 'av-skin-mode', value: option.id, checked: option.id === this.#state.mode });
+            input.addEventListener('change', () => (this.#state.mode = option.id));
+            return h('label', { class: 'av-skin__choice' }, input, h('span', { class: 'av-skin__choice-body' }, h('strong', {}, option.title), h('span', {}, option.text)));
+          })
+        )
+      ),
+      h(
+        'ul',
+        { class: 'av-skin__privacy' },
+        h('li', {}, 'Photos never leave your device. Nothing is uploaded or stored.'),
+        h('li', {}, 'The camera switches off as soon as you capture a photo or leave this step.'),
+        h('li', {}, 'We do not estimate age, gender, ethnicity, identity or health conditions.'),
+        h('li', {}, 'Your answers stay in this tab and are cleared when you reset or close the page.')
+      ),
+      h('div', { class: 'av-skin__consent' }, consentBox, h('label', { for: 'av-skin-consent' }, this.#config.text.consent)),
+      h('div', { class: 'av-skin__actions' }, startButton),
+      this.#disclaimer()
+    );
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Photo step                                                         */
+  /* ---------------------------------------------------------------- */
+
+  #viewPhoto() {
+    const { mode, photo } = this.#state;
+    const body = h('div', { class: 'av-skin__panel' }, this.#progress());
+    body.append(h('h2', { class: 'av-skin__title', 'data-focus': '' }, mode === 'camera' ? 'Scan with your camera' : 'Upload a photo'));
+
+    const skip = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Skip the photo');
+    skip.addEventListener('click', () => this.#continueWithoutPhoto());
+    const back = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Back');
+    back.addEventListener('click', () => {
+      this.#state.view = 'welcome';
+      this.#render();
+    });
+
+    if (photo.status === 'loading') {
+      body.append(
+        h('p', { class: 'av-skin__status', role: 'status' }, h('span', { class: 'av-skin__spinner', 'aria-hidden': 'true' }), mode === 'camera' ? 'Starting the camera and loading the on-device face detector…' : 'Analyzing your photo on this device…')
+      );
+      return body;
+    }
+
+    if (photo.status === 'live') {
+      this.#refs.video = h('video', { class: 'av-skin__video', playsinline: true, muted: true, autoplay: true, 'aria-label': 'Camera preview' });
+      this.#refs.video.srcObject = this.#stream;
+      this.#refs.hint = h('p', { class: 'av-skin__hint', role: 'status' }, 'Looking for your face…');
+      this.#refs.capture = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary', disabled: true }, 'Capture');
+      this.#refs.capture.addEventListener('click', () => this.#captureFromCamera());
+      body.append(
+        h('p', { class: 'av-skin__lede' }, 'Face the camera in even light, without filters or heavy makeup. Keep your head level.'),
+        h('div', { class: 'av-skin__video-wrap' }, this.#refs.video),
+        this.#refs.hint,
+        h('div', { class: 'av-skin__actions' }, back, skip, this.#refs.capture)
+      );
+      return body;
+    }
+
+    if (photo.status === 'ready') {
+      const next = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Continue to questions');
+      next.addEventListener('click', () => {
+        this.#state.view = 'quiz';
+        this.#state.qIndex = 0;
+        this.#render();
+      });
+      const retake = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, mode === 'camera' ? 'Retake photo' : 'Choose another photo');
+      retake.addEventListener('click', () => this.#resetPhoto());
+      body.append(
+        h('p', { class: 'av-skin__success', role: 'status' }, 'Your photo was analyzed on this device and then discarded. Only a few general observations were kept in this tab.'),
+        h('div', { class: 'av-skin__actions' }, retake, next)
+      );
+      return body;
+    }
+
+    if (photo.status === 'error') {
+      const retry = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, mode === 'camera' ? 'Try again' : 'Choose another photo');
+      retry.addEventListener('click', () => this.#resetPhoto());
+      const issues = photo.issues.map((code) => this.#vision?.ISSUE_MESSAGES[code]).filter(Boolean);
+      body.append(
+        h(
+          'div',
+          { class: 'av-skin__error', role: 'alert' },
+          h('p', {}, photo.message || 'The photo could not be used.'),
+          issues.length ? h('ul', {}, issues.map((text) => h('li', {}, text))) : null
+        ),
+        h('div', { class: 'av-skin__actions' }, back, retry, skip)
+      );
+      return body;
+    }
+
+    if (mode === 'camera') {
+      const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Turn on camera');
+      start.addEventListener('click', () => this.#startCamera());
+      body.append(
+        h('p', { class: 'av-skin__lede' }, 'Your browser will ask for camera access. The video stays on this device and the camera switches off when you capture or leave.'),
+        h('div', { class: 'av-skin__actions' }, back, skip, start)
+      );
+    } else {
+      const input = h('input', { type: 'file', accept: 'image/*', class: 'av-skin__file', id: 'av-skin-file' });
+      input.addEventListener('change', () => input.files?.[0] && this.#analyzeUpload(input.files[0]));
+      body.append(
+        h('p', { class: 'av-skin__lede' }, 'Choose a clear photo of your face looking at the camera in daylight, with no filters. It is read in your browser and never uploaded.'),
+        h('label', { class: 'av-skin__upload', for: 'av-skin-file' }, h('span', {}, 'Choose a photo'), input),
+        h('div', { class: 'av-skin__actions' }, back, skip)
+      );
+    }
+    return body;
+  }
+
+  #continueWithoutPhoto() {
+    this.#state.mode = 'quiz';
+    this.#state.observations = null;
+    this.#state.view = 'quiz';
+    this.#state.qIndex = 0;
+    this.#render();
+  }
+
+  #resetPhoto() {
+    this.#releaseDevices();
+    this.#state.photo = { status: 'idle', issues: [], message: '' };
+    this.#state.observations = null;
+    this.#render();
+    if (this.#state.mode === 'camera') this.#startCamera();
+  }
+
+  async #loadVision() {
+    if (!this.#vision) this.#vision = await import(this.#config.visionSrc);
+    return this.#vision;
+  }
+
+  async #createLandmarker(mode) {
+    const vision = await this.#loadVision();
+    return vision.loadLandmarker({
+      bundleUrl: this.#config.mediapipe.bundle,
+      wasmUrl: this.#config.mediapipe.wasm,
+      modelUrl: this.#config.mediapipe.model,
+      mode,
+    });
+  }
+
+  #failPhoto(error) {
+    this.#releaseDevices();
+    const name = error && error.name;
+    let message = 'Something went wrong while preparing the scan. You can try again or continue with the questions only.';
+    if (name === 'NotAllowedError' || name === 'SecurityError') message = 'Camera access was blocked. Allow the camera in your browser settings, or upload a photo or continue with the questions instead.';
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') message = 'No camera was found on this device. You can upload a photo or continue with the questions.';
+    else if (name === 'NotReadableError') message = 'The camera is in use by another app. Close it and try again.';
+    else if (name === 'Insecure') message = 'The camera needs a secure (HTTPS) connection, which is not available here. You can upload a photo or continue with the questions.';
+    else if (name === 'LoadError') message = 'The on-device face detector could not be loaded. Check your connection, or continue with the questions only.';
+    this.#state.photo = { status: 'error', issues: [], message };
+    this.#render();
+  }
+
+  async #startCamera() {
+    this.#state.photo = { status: 'loading', issues: [], message: '' };
+    this.#render();
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        const insecure = new Error('Insecure');
+        insecure.name = 'Insecure';
+        throw insecure;
+      }
+      this.#stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      try {
+        this.#landmarker = await this.#createLandmarker('video');
+      } catch (loadError) {
+        loadError.name = 'LoadError';
+        throw loadError;
+      }
+      this.#state.photo = { status: 'live', issues: [], message: '' };
+      this.#render();
+      await this.#refs.video.play().catch(() => {});
+      this.#detectTimer = window.setInterval(() => this.#detectLive(), DETECT_INTERVAL_MS);
+    } catch (error) {
+      this.#failPhoto(error);
+    }
+  }
+
+  #detectLive() {
+    const video = this.#refs.video;
+    if (!video || !this.#landmarker || video.readyState < 2) return;
+    try {
+      const result = this.#landmarker.detectForVideo(video, performance.now());
+      this.#liveIssues = this.#vision.assessGeometry(result);
+    } catch (error) {
+      return;
+    }
+    const ready = this.#liveIssues.length === 0;
+    if (this.#refs.capture) this.#refs.capture.disabled = !ready;
+    if (this.#refs.hint) {
+      this.#refs.hint.textContent = ready ? 'Looking good. Hold still and press Capture.' : this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
+    }
+  }
+
+  #captureFromCamera() {
+    const video = this.#refs.video;
+    if (!video || !this.#landmarker) return;
+    const canvas = this.#vision.toAnalysisCanvas(video, video.videoWidth, video.videoHeight);
+    try {
+      const result = this.#landmarker.detectForVideo(canvas, performance.now());
+      this.#finishAnalysis(canvas, result);
+    } catch (error) {
+      this.#vision.discardCanvas(canvas);
+      this.#failPhoto(error);
+    }
+  }
+
+  async #analyzeUpload(file) {
+    if (!file.type.startsWith('image/') || file.size > MAX_UPLOAD_BYTES) {
+      this.#state.photo = { status: 'error', issues: [], message: 'Please choose an image file smaller than 20 MB.' };
+      this.#render();
+      return;
+    }
+    this.#state.photo = { status: 'loading', issues: [], message: '' };
+    this.#render();
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      try {
+        this.#landmarker = await this.#createLandmarker('image');
+      } catch (loadError) {
+        loadError.name = 'LoadError';
+        throw loadError;
+      }
+      const canvas = this.#vision.toAnalysisCanvas(bitmap, bitmap.width, bitmap.height);
+      const result = this.#landmarker.detect(canvas);
+      this.#finishAnalysis(canvas, result);
+    } catch (error) {
+      this.#failPhoto(error);
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+
+  #finishAnalysis(canvas, result) {
+    const observations = this.#vision.analyzeCanvas(canvas, result);
+    this.#vision.discardCanvas(canvas);
+    this.#releaseDevices();
+    if (!observations.usable) {
+      this.#state.photo = { status: 'error', issues: observations.issues, message: 'This photo is not clear enough for the experimental scan.' };
+    } else {
+      this.#state.observations = observations;
+      this.#state.photo = { status: 'ready', issues: [], message: '' };
+    }
+    this.#render();
+  }
+
+  #releaseDevices() {
+    window.clearInterval(this.#detectTimer);
+    this.#detectTimer = 0;
+    if (this.#stream) {
+      this.#stream.getTracks().forEach((track) => track.stop());
+      this.#stream = null;
+    }
+    if (this.#refs.video) this.#refs.video.srcObject = null;
+    if (this.#landmarker) {
+      this.#landmarker.close?.();
+      this.#landmarker = null;
+    }
+  }
+
+  #handleHidden() {
+    if (this.#state?.view === 'photo' && this.#state.photo.status === 'live') {
+      this.#releaseDevices();
+      this.#state.photo = { status: 'idle', issues: [], message: '' };
+      this.#render();
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Questionnaire                                                      */
+  /* ---------------------------------------------------------------- */
+
+  #viewQuestion() {
+    const question = this.#questions[this.#state.qIndex];
+    const isLast = this.#state.qIndex === this.#questions.length - 1;
+    const isMulti = question.type === 'multi';
+    const current = this.#state.answers[question.id];
+
+    const next = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' });
+    const syncNext = () => {
+      const answered = isMulti ? this.#state.answers[question.id].length > 0 : Boolean(this.#state.answers[question.id]);
+      next.disabled = question.required && !answered;
+      next.textContent = isLast ? 'See my results' : answered || question.required ? 'Next' : 'Skip';
+    };
+    next.addEventListener('click', () => this.#advance());
+
+    const optionNodes = question.options.map((option) => {
+      const input = h('input', { type: isMulti ? 'checkbox' : 'radio', name: `av-skin-${question.id}`, value: option.id, checked: isMulti ? current.includes(option.id) : current === option.id });
+      input.addEventListener('change', () => {
+        if (isMulti) {
+          const list = this.#state.answers[question.id];
+          if (input.checked) list.push(option.id);
+          else list.splice(list.indexOf(option.id), 1);
+          fieldset.querySelectorAll('input:not(:checked)').forEach((box) => (box.disabled = list.length >= question.max));
+        } else {
+          this.#state.answers[question.id] = option.id;
+        }
+        syncNext();
+      });
+      return h('label', { class: 'av-skin__choice av-skin__choice--compact' }, input, h('span', { class: 'av-skin__choice-body' }, h('strong', {}, option.label)));
+    });
+
+    const fieldset = h(
+      'fieldset',
+      { class: 'av-skin__fieldset' },
+      h('legend', { class: 'av-skin__legend av-skin__legend--question', 'data-focus': '' }, question.title),
+      question.hint ? h('p', { class: 'av-skin__hint-text' }, question.hint) : null,
+      h('div', { class: 'av-skin__choices' }, optionNodes)
+    );
+    if (isMulti && current.length >= question.max) fieldset.querySelectorAll('input:not(:checked)').forEach((box) => (box.disabled = true));
+
+    const back = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Back');
+    back.addEventListener('click', () => this.#retreat());
+    syncNext();
+
+    return h('div', { class: 'av-skin__panel' }, this.#progress(), fieldset, h('div', { class: 'av-skin__actions' }, back, next), this.#disclaimer());
+  }
+
+  #advance() {
+    if (this.#state.qIndex < this.#questions.length - 1) {
+      this.#state.qIndex += 1;
+      this.#render();
+      return;
+    }
+    this.#state.view = 'loading';
+    this.#render();
+    window.setTimeout(() => this.#buildReport(), 600);
+  }
+
+  #retreat() {
+    if (this.#state.qIndex > 0) {
+      this.#state.qIndex -= 1;
+    } else {
+      this.#state.view = this.#state.mode === 'quiz' ? 'welcome' : 'photo';
+      if (this.#state.view === 'photo') this.#state.photo = this.#state.observations ? { status: 'ready', issues: [], message: '' } : { status: 'idle', issues: [], message: '' };
+    }
+    this.#render();
+  }
+
+  #viewLoading() {
+    return h(
+      'div',
+      { class: 'av-skin__panel av-skin__panel--center' },
+      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Preparing your report'),
+      h('p', { class: 'av-skin__status', role: 'status' }, h('span', { class: 'av-skin__spinner', 'aria-hidden': 'true' }), 'Matching your answers with products in our store…')
+    );
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Report                                                             */
+  /* ---------------------------------------------------------------- */
+
+  #buildReport() {
+    const { answers, observations } = this.#state;
+    const classification = this.#engine.classifySkin(answers, observations);
+    const profile = {
+      skinType: classification.skinType,
+      baseType: classification.baseType,
+      isSensitive: classification.isSensitive,
+      concerns: answers.concerns,
+      goal: answers.goal,
+      routine: answers.routine || '',
+      budget: answers.budget || 'any',
+    };
+    const recommendation = this.#engine.recommend({
+      steps: this.#config.steps,
+      profile,
+      budget: this.#config.budget,
+      perStep: this.#config.options.perStep,
+    });
+    this.#state.report = { classification, profile, recommendation, tips: this.#engine.buildTips(profile) };
+    this.#state.view = 'report';
+    this.#render();
+    this.#announce('Your skin analysis report is ready.');
+  }
+
+  #money(cents) {
+    return this.#engine.formatMoney(cents, this.#config.moneyFormat);
+  }
+
+  #viewReport() {
+    const { classification, profile, recommendation, tips } = this.#state.report;
+    const { routine, ingredients, picks, stepsWithoutProducts, total } = recommendation;
+    const engine = this.#engine;
+    const observationLines = this.#state.observations ? this.#vision.describeObservations(this.#state.observations) : [];
+
+    const root = h('div', { class: 'av-skin__report' });
+
+    root.append(
+      h(
+        'section',
+        { class: 'av-skin__card av-skin__card--hero' },
+        h('p', { class: 'av-skin__eyebrow' }, 'Your skin profile'),
+        h('h2', { class: 'av-skin__title', 'data-focus': '' }, `${classification.skinType} skin`),
+        classification.isSensitive ? h('p', { class: 'av-skin__lede' }, `Leaning ${classification.baseType.toLowerCase()} underneath, with sensitivity.`) : null,
+        h('p', { class: 'av-skin__confidence' }, h('strong', {}, 'Confidence: '), `${classification.confidence}. `, 'This is a label based on how consistent your answers are, not a measured score.'),
+        h('ul', { class: 'av-skin__list' }, classification.reasons.map((reason) => h('li', {}, reason))),
+        observationLines.length
+          ? h('div', { class: 'av-skin__observations' }, h('h3', {}, 'Photo observations (experimental)'), h('ul', { class: 'av-skin__list' }, observationLines.map((line) => h('li', {}, line))))
+          : null,
+        h('details', { class: 'av-skin__details' }, h('summary', {}, 'Limitations of this estimate'), h('ul', { class: 'av-skin__list' }, classification.limitations.map((line) => h('li', {}, line))))
+      ),
+      this.#disclaimer(),
+      h(
+        'section',
+        { class: 'av-skin__card' },
+        h('h3', { class: 'av-skin__heading' }, 'Concerns and goal'),
+        h(
+          'div',
+          { class: 'av-skin__chips' },
+          profile.concerns.length ? profile.concerns.map((id) => h('span', { class: 'av-skin__chip' }, engine.concernLabel(id))) : h('span', { class: 'av-skin__muted' }, 'No specific concerns selected'),
+          h('span', { class: 'av-skin__chip av-skin__chip--goal' }, `Goal: ${engine.goalLabel(profile.goal)}`)
+        )
+      ),
+      h(
+        'section',
+        { class: 'av-skin__card' },
+        h('h3', { class: 'av-skin__heading' }, 'Ingredients to explore'),
+        h(
+          'div',
+          { class: 'av-skin__grid av-skin__grid--ingredients' },
+          ingredients.map((item) => h('div', { class: 'av-skin__ingredient' }, h('strong', {}, item.name), h('p', {}, item.why), h('span', { class: 'av-skin__muted' }, `Based on ${item.basedOn}`)))
+        )
+      ),
+      this.#routineSection(routine, picks),
+      this.#productsSection(recommendation, stepsWithoutProducts, total),
+      h('section', { class: 'av-skin__card' }, h('h3', { class: 'av-skin__heading' }, 'Skincare tips'), h('ul', { class: 'av-skin__list' }, tips.map((tip) => h('li', {}, tip)))),
+      this.#reportActions()
+    );
+    return root;
+  }
+
+  #routineSection(routine, picks) {
+    const column = (title, steps) =>
+      h(
+        'div',
+        { class: 'av-skin__routine-col' },
+        h('h4', {}, title),
+        h(
+          'ol',
+          { class: 'av-skin__steps' },
+          steps.map((item) => {
+            const pick = picks[item.step] && picks[item.step][0];
+            return h(
+              'li',
+              {},
+              h('strong', {}, item.label),
+              h('span', { class: 'av-skin__step-text' }, item.guidance),
+              pick ? h('a', { class: 'av-skin__step-product', href: pick.product.url }, pick.product.title) : h('span', { class: 'av-skin__muted' }, 'No matching product in our store yet')
+            );
+          })
+        )
+      );
+    return h(
+      'section',
+      { class: 'av-skin__card' },
+      h('h3', { class: 'av-skin__heading' }, 'Your suggested routine'),
+      h('div', { class: 'av-skin__routine' }, column('Morning', routine.am), column('Evening', routine.pm)),
+      routine.weekly.length ? h('p', { class: 'av-skin__muted' }, `Once or twice a week: ${routine.weekly.map((item) => `${item.label.toLowerCase()}. ${item.guidance}`).join(' ')}`) : null
+    );
+  }
+
+  #productsSection(recommendation, stepsWithoutProducts, total) {
+    const { picks } = recommendation;
+    const section = h('section', { class: 'av-skin__card' }, h('h3', { class: 'av-skin__heading' }, 'Recommended products'));
+    const cards = [];
+    for (const [step, list] of Object.entries(picks)) {
+      for (const pick of list) cards.push(this.#productCard(pick, step));
+    }
+    if (cards.length) {
+      section.append(h('div', { class: 'av-skin__grid av-skin__grid--products' }, cards));
+    } else {
+      section.append(h('p', {}, 'We could not find matching products in the store right now.'));
+    }
+    if (stepsWithoutProducts.length) {
+      section.append(h('p', { class: 'av-skin__muted' }, `We do not stock products for: ${stepsWithoutProducts.map((step) => this.#engine.STEP_LABELS[step].toLowerCase()).join(', ')}.`));
+    }
+
+    const bestItems = this.#bestPicks();
+    if (bestItems.length && this.#config.options.showRoutineAdd) {
+      const status = h('p', { class: 'av-skin__cart-status', role: 'status' });
+      const button = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Add best matches to cart');
+      button.addEventListener('click', () => this.#addToCart(bestItems, button, status));
+      const budgetLine = this.#budgetSummary(total);
+      section.append(h('div', { class: 'av-skin__summary' }, h('p', {}, h('strong', {}, `Best matches total: ${this.#money(total)}`), ' (lowest priced options)'), budgetLine ? h('p', { class: 'av-skin__muted' }, budgetLine) : null, button, status));
+    }
+    return section;
+  }
+
+  #budgetSummary(total) {
+    const { budget } = this.#state.answers;
+    const { lowMax, midMax, lowMaxFormatted, midMaxFormatted } = this.#config.budget;
+    if (budget === 'low') return total <= lowMax ? `Within your budget of up to ${lowMaxFormatted}.` : `Above your budget of ${lowMaxFormatted}. Start with the cleanser, moisturizer and sunscreen.`;
+    if (budget === 'mid') return total <= midMax ? `Within your budget of up to ${midMaxFormatted}.` : `Above your budget of ${midMaxFormatted}. Start with the essential steps.`;
+    return '';
+  }
+
+  #bestPicks() {
+    const seen = new Set();
+    const items = [];
+    for (const list of Object.values(this.#state.report.recommendation.picks)) {
+      const best = list[0];
+      if (!best || seen.has(best.product.id)) continue;
+      seen.add(best.product.id);
+      const variant = best.product.variants.find((item) => item.available);
+      if (variant) items.push({ id: variant.id, quantity: 1 });
+    }
+    return items;
+  }
+
+  #productCard(pick, step) {
+    const { product } = pick;
+    const { showCompare, showAdd } = this.#config.options;
+    let variant = product.variants.find((item) => item.available) || product.variants[0];
+
+    const price = h('span', { class: 'av-skin__price' });
+    const compare = h('s', { class: 'av-skin__compare' });
+    const paint = () => {
+      price.textContent = variant.priceFormatted;
+      const hasCompare = showCompare && variant.compareAt > variant.price;
+      compare.textContent = hasCompare ? variant.compareFormatted : '';
+      compare.hidden = !hasCompare;
+    };
+    paint();
+
+    const media = product.image
+      ? h('img', { src: product.image, srcset: `${product.image} 480w, ${product.image2x} 800w`, sizes: '(min-width: 750px) 25vw, 80vw', alt: product.imageAlt || product.title, width: '480', height: '480', loading: 'lazy', class: 'av-skin__img' })
+      : h('div', { class: 'av-skin__img av-skin__img--empty', 'aria-hidden': 'true' });
+
+    const status = h('p', { class: 'av-skin__cart-status', role: 'status' });
+    const buttons = [];
+    if (showAdd) {
+      const add = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary av-skin__btn--small', disabled: !variant.available }, variant.available ? 'Add to cart' : 'Sold out');
+      add.addEventListener('click', () => this.#addToCart([{ id: variant.id, quantity: 1 }], add, status));
+      buttons.push(add);
+    }
+    buttons.push(h('a', { class: 'av-skin__btn av-skin__btn--secondary av-skin__btn--small', href: product.url }, 'View product'));
+
+    let select = null;
+    if (product.variants.length > 1) {
+      select = h('select', { class: 'av-skin__select', 'aria-label': `Option for ${product.title}` }, product.variants.map((item) => h('option', { value: item.id, selected: item.id === variant.id, disabled: !item.available }, item.available ? item.title : `${item.title} (sold out)`)));
+      select.addEventListener('change', () => {
+        variant = product.variants.find((item) => String(item.id) === select.value);
+        paint();
+        const addButton = buttons[0];
+        if (showAdd && addButton) {
+          addButton.disabled = !variant.available;
+          addButton.textContent = variant.available ? 'Add to cart' : 'Sold out';
+        }
+      });
+    }
+
+    return h(
+      'article',
+      { class: 'av-skin__product' },
+      h('a', { class: 'av-skin__media', href: product.url, tabindex: '-1', 'aria-hidden': 'true' }, media),
+      h(
+        'div',
+        { class: 'av-skin__product-body' },
+        h('p', { class: 'av-skin__tag' }, `${this.#engine.STEP_LABELS[step]} · ${pick.rank === 'best' ? 'Best match' : 'Also consider'}`),
+        h('h4', { class: 'av-skin__product-title' }, h('a', { href: product.url }, product.title)),
+        h('p', { class: 'av-skin__prices' }, price, ' ', compare),
+        h('p', { class: 'av-skin__why' }, h('strong', {}, 'Why this: '), pick.explanation),
+        pick.budgetNote ? h('p', { class: 'av-skin__muted' }, pick.budgetNote) : null,
+        select,
+        h('div', { class: 'av-skin__actions av-skin__actions--tight' }, buttons),
+        status
+      )
+    );
+  }
+
+  #reportActions() {
+    const restart = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, 'Start over');
+    restart.addEventListener('click', () => this.#reset(false));
+    const retake = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, 'Retake the scan');
+    retake.addEventListener('click', () => {
+      this.#state.view = 'photo';
+      this.#state.mode = this.#state.mode === 'quiz' ? this.#config.modes.find((mode) => mode !== 'quiz') || 'quiz' : this.#state.mode;
+      this.#state.report = null;
+      this.#resetPhoto();
+    });
+    const wipe = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Delete my data');
+    wipe.addEventListener('click', () => this.#reset(true));
+    const canScan = this.#config.modes.some((mode) => mode !== 'quiz');
+    return h('div', { class: 'av-skin__actions av-skin__actions--report' }, canScan ? retake : null, restart, wipe, h('p', { class: 'av-skin__muted' }, 'Nothing was uploaded or saved. Deleting clears your answers and results from this page.'));
+  }
+
+  #reset(announce) {
+    this.#releaseDevices();
+    this.#state = this.#initialState();
+    this.#render();
+    if (announce) this.#announce('All of your data on this page has been deleted.');
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Cart                                                               */
+  /* ---------------------------------------------------------------- */
+
+  async #addToCart(items, button, status) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    status.textContent = '';
+    const events = await import('@shopify/events').catch(() => null);
+    const sections = [...document.querySelectorAll('cart-items-component')].map((node) => node.dataset.sectionId).filter(Boolean);
+
+    let deferred = null;
+    if (events?.CartLinesUpdateEvent) {
+      deferred = events.CartLinesUpdateEvent.createPromise();
+      deferred.promise.catch(() => {});
+      this.dispatchEvent(
+        new events.CartLinesUpdateEvent({
+          action: 'add',
+          context: 'product',
+          lines: items.map((item) => ({ merchandiseId: String(item.id), quantity: item.quantity })),
+          promise: deferred.promise,
+        })
+      );
+    }
+
+    try {
+      const response = await fetch(this.#config.urls.cartAdd, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ items, sections: sections.join(',') }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.status) throw new Error(data.description || data.message || 'Add to cart failed');
+
+      const cart = await fetch(this.#config.urls.cartJson, { headers: { Accept: 'application/json' } }).then((result) => result.json());
+      deferred?.resolve({
+        cart: events.CartLinesUpdateEvent.createCartFromAjaxResponse(cart),
+        detail: {
+          items: cart.items,
+          source: 'av-skin-studio',
+          sourceId: 'av-skin-studio',
+          itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+          sections: data.sections,
+          didError: false,
+        },
+      });
+      status.textContent = 'Added to your cart.';
+      this.#announce('Added to your cart.');
+    } catch (error) {
+      deferred?.reject(error);
+      status.textContent = error.message || 'Could not add to cart. Please try again.';
+    } finally {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+}
+
+if (!customElements.get('av-skin-studio')) customElements.define('av-skin-studio', AvSkinStudio);
