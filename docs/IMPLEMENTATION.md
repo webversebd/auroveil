@@ -2,7 +2,7 @@
 
 ## What was built
 
-A floating "Skin analysis" button that leads to a skin analysis page. The visitor scans their face (camera or upload), the photo is analyzed on the device, and the report with a skin type estimate and products from the Auroveil catalogue appears straight away. Questions are optional: three to refine the result, or the full seven if the visitor prefers no photo.
+A floating "Skin analysis" button that leads to a skin analysis page. The visitor scans their face with the camera, the scan is analyzed on the device, and the report with a skin type estimate, a face map of the signs found and products from the Auroveil catalogue appears straight away. Three optional questions refine the result.
 
 All of it is free to run. There are no paid AI APIs, servers or databases.
 
@@ -31,7 +31,7 @@ Work was done on the GitHub-connected theme (`auroveil/main`, synced from the `m
 ## Theme editor settings
 
 * Theme settings > AV skin analysis: show or hide the button, page, labels, menu options.
-* Page section: heading, introduction, start label, camera and upload toggles, MediaPipe URLs, budget bands, products per step, price and cart options, colors, radius, padding, routine step blocks.
+* Page section: heading, introduction, start label, MediaPipe URLs, budget bands, products per step, price and cart options, colors, radius, padding, routine step blocks.
 
 The questionnaire wording and the fixed disclaimer live in `assets/av-skin-engine.js` and are intentionally not editable in the theme editor.
 
@@ -41,7 +41,7 @@ The questionnaire wording and the fixed disclaimer live in `assets/av-skin-engin
 * **The estimate is not a diagnosis.** It uses two required questions plus optional ones. Confidence is a label (Low, Medium, High) based on how consistent the answers are.
 * **Product matching depends on product data.** Products without skin type tags or descriptive text fall back to a generic suggestion that says so. Better tags give better results.
 * **Mixed collections.** If a collection contains products that do not belong to its step (a moisturizer in the sunscreen collection), they can be recommended for that step. Baby and children's products are excluded automatically.
-* **Camera needs HTTPS** and a browser permission. Uploads work anywhere.
+* **Camera needs HTTPS** and a browser permission. There is no upload or questions-only fallback, so visitors without a working camera cannot use the scan.
 * **First scan downloads the face model** (a few megabytes) from a CDN. Offline visitors can still use the questions.
 * **Not tested in a real browser or against the real CDN from the build environment.** The scan path must be checked on a device after deployment.
 * **Questionnaire copy is in English only.**

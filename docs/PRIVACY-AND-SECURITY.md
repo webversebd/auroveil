@@ -2,8 +2,8 @@
 
 ## What stays on the device
 
-* Camera frames and uploaded photos are drawn to an off-screen canvas and summarized. Intermediate frames are cleared right away.
-* One scanned frame is kept in page memory only, so the report can show the face map with the marked areas. It is never uploaded, saved to storage or sent anywhere, and it is cleared on Start over, Delete my data, Retake the scan, when the visitor switches to the questions, and when the page is closed or hidden.
+* Camera frames are drawn to an off-screen canvas and summarized. Intermediate frames are cleared right away.
+* One scanned frame is kept in page memory only, so the report can show the face map with the marked areas. It is never uploaded, saved to storage or sent anywhere, and it is cleared on Start over, Delete my data, Retake the scan, and when the page is closed or hidden.
 * Photos are never sent to Auroveil, Shopify or any server. There are no uploads, no image URLs and no stored files.
 * Questionnaire answers and the report live in JavaScript memory on the page. Nothing is written to cookies, localStorage, sessionStorage or the cart. Closing or reloading the page clears them.
 * The only network requests the tool makes are: the theme's own assets, the MediaPipe script, WASM and model files (only after a scan starts), and `/cart/add.js` and `/cart.js` when the visitor adds products.
@@ -12,7 +12,7 @@
 
 * The camera starts only after the visitor presses a camera link or "Start face scan". The browser camera permission prompt is the consent step.
 * Tracks are stopped when the scan ends, the step changes, the visitor retakes or skips, the tab is hidden, the page is hidden or closed, and when the component is removed.
-* Permission errors, missing cameras, cameras in use and insecure pages each show a plain explanation and an alternative (upload or questions).
+* Permission errors, missing cameras, cameras in use and insecure pages each show a plain explanation and a Try again button.
 
 ## Consent and controls
 

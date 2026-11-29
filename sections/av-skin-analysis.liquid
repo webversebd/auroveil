@@ -5,14 +5,6 @@
   if mid_max <= low_max
     assign mid_max = low_max | times: 2
   endif
-
-  assign modes = '"quiz"'
-  if s.enable_upload
-    assign modes = '"upload",' | append: modes
-  endif
-  if s.enable_camera
-    assign modes = '"camera",' | append: modes
-  endif
 -%}
 
 {{ 'av-skin-studio.css' | asset_url | stylesheet_tag }}
@@ -56,7 +48,6 @@
             "model": {{ s.mediapipe_model | json }}
           },
           "moneyFormat": {{ shop.money_format | json }},
-          "modes": [{{ modes }}],
           "text": {
             "startLabel": {{ s.start_label | json }}
           },
@@ -140,9 +131,7 @@
       "default": "Scan your face or upload a photo and get a skin type estimate with a routine built from products we sell. Free, private and ready in about a minute."
     },
     { "type": "text", "id": "start_label", "label": "Start button label", "default": "Start my analysis" },
-    { "type": "header", "content": "Photo scan" },
-    { "type": "checkbox", "id": "enable_camera", "label": "Allow camera scan", "default": true },
-    { "type": "checkbox", "id": "enable_upload", "label": "Allow photo upload", "default": true },
+    { "type": "header", "content": "Face scan" },
     {
       "type": "text",
       "id": "mediapipe_bundle",

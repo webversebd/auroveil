@@ -2,8 +2,8 @@
 
 ## User flow
 
-1. A floating button (bottom left, every page except the analysis page) opens a small menu: scan with camera, upload a photo, or answer questions only.
-2. Each option links to `/pages/skin-analysis?start=<camera|upload|quiz>`. The page opens with that mode preselected.
+1. A floating button (bottom left, every page except the analysis page) links straight to the camera scan.
+2. The button links to `/pages/skin-analysis?start=camera`, and the page turns the camera on right away.
 3. On the page: the floating menu opens the page with ?start=camera, which turns the camera on right away. The scan starts by itself once a frontal face is held for about one second, shows a scan line and a percentage, samples six frames and merges them. The result goes straight to a report with the skin type estimate, detected visible signs (redness, shine, texture, uneven tone, darker spots) and products from the store, with no questionnaire.
 4. Optional: "Refine my result" asks three quick questions (concerns, goal, budget) and rebuilds the report. People who prefer not to use a photo can choose "Answer questions instead" and answer the full seven questions.
 
@@ -15,9 +15,9 @@
 | `config/settings_schema.json` (group "AV skin analysis") | Button label, menu texts, page picker, option toggles. |
 | `templates/page.skin-analysis.json` | Page template with one `av-skin-analysis` section and five seeded routine steps (face-wash, serum, moisturizer, sunscreen, face-mask collections). |
 | `sections/av-skin-analysis.liquid` | Server-rendered heading, accessible shell, and a JSON config block containing the store catalogue for the configured collections. Section settings cover copy, scan options, budget bands, MediaPipe URLs and colors. |
-| `assets/av-skin-studio.js` | `<av-skin-studio>` custom element. Views, state, camera, upload, cart. |
+| `assets/av-skin-studio.js` | `<av-skin-studio>` custom element. Views, state, camera scan, report, cart. |
 | `assets/av-skin-engine.js` | Pure logic with no DOM: questions, skin type estimate, ingredient guide, routine builder, product scoring, money formatting. Imported on page load. |
-| `assets/av-skin-vision.js` | Face landmarks, photo quality checks and relative observations. Imported only after the visitor starts a camera or upload scan. |
+| `assets/av-skin-vision.js` | Face landmarks, photo quality checks and relative observations. Imported only after the visitor starts the camera scan. |
 | `assets/av-skin-studio.css` | Styles for the page. Loaded only on the analysis page. |
 
 ## Data flow

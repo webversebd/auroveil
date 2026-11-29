@@ -1,19 +1,19 @@
 /**
  * Auroveil Skin Analysis Studio.
  *
- * <av-skin-studio> renders a multi-step flow: optional camera or
- * photo scan, a seven question questionnaire and a report with products from
- * the store catalogue. Nothing is uploaded or stored: all answers live in
- * memory on this page and the optional photo is discarded right after it is
- * analyzed on the device.
+ * <av-skin-studio> renders the face scan flow: a live camera scan with an
+ * animated overlay, a report with the skin type estimate, a face map of the
+ * signs found and products from the store catalogue, plus three optional
+ * questions to refine the result. Nothing is uploaded or stored: results live
+ * in memory on this page and the scanned frame is cleared when the visitor
+ * starts over, retakes the scan or leaves.
  */
 
-const MODES = ['camera', 'upload', 'quiz'];
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const DETECT_INTERVAL_MS = 250;
 const SAMPLE_EVERY_TICKS = 2;
 const SCAN_SAMPLES = 6;
 const READY_TICKS = 4;
+const COMPLETE_PAUSE_MS = 900;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SIGN_LABELS = {
   oiliness: 'Oiliness',
@@ -74,7 +74,7 @@ class AvSkinStudio extends HTMLElement {
   #refs = {};
 
   get #activeQuestions() {
-    return this.#state.refine ? this.#questions.filter((question) => REFINE_IDS.includes(question.id)) : this.#questions;
+    return this.#questions.filter((question) => REFINE_IDS.includes(question.id));
   }
 
   async connectedCallback() {
@@ -86,9 +86,7 @@ class AvSkinStudio extends HTMLElement {
     this.#refs.live = this.querySelector('[data-live]');
 
     this.#state = this.#initialState();
-    const start = new URLSearchParams(window.location.search).get('start');
-    const startMode = MODES.includes(start) ? start : null;
-    if (startMode) this.#state.mode = startMode;
+    const startCamera = new URLSearchParams(window.location.search).get('start') === 'camera';
 
     const { signal } = this.#abort;
     window.addEventListener('pagehide', () => {
@@ -104,13 +102,9 @@ class AvSkinStudio extends HTMLElement {
       this.#renderFatal();
       return;
     }
-    if (startMode === 'quiz') {
-      this.#state.view = 'quiz';
-    } else if (startMode) {
-      this.#state.view = 'photo';
-    }
+    if (startCamera) this.#state.view = 'photo';
     this.#render();
-    if (startMode === 'camera') this.#startCamera();
+    if (startCamera) this.#startCamera();
   }
 
   disconnectedCallback() {
@@ -133,13 +127,11 @@ class AvSkinStudio extends HTMLElement {
   #initialState() {
     return {
       view: 'welcome',
-      mode: 'camera',
       qIndex: 0,
       answers: { concerns: [] },
       photo: { status: 'idle', issues: [], message: '' },
       observations: null,
       report: null,
-      refine: false,
       refined: false,
     };
   }
@@ -215,43 +207,28 @@ class AvSkinStudio extends HTMLElement {
   /* ---------------------------------------------------------------- */
 
   #viewWelcome() {
-    const options = [
-      { id: 'camera', label: 'Start face scan', primary: true },
-      { id: 'upload', label: 'Upload a photo', primary: false },
-      { id: 'quiz', label: 'Answer questions instead', primary: false },
-    ].filter((option) => this.#config.modes.includes(option.id));
-
-    const buttons = options.map((option) => {
-      const button = h(
-        'button',
-        { type: 'button', class: `av-skin__btn ${option.primary ? 'av-skin__btn--primary' : 'av-skin__btn--secondary'}`, 'data-mode': option.id },
-        option.label
-      );
-      button.addEventListener('click', () => {
-        this.#state.mode = option.id;
-        this.#state.refine = false;
-        this.#state.qIndex = 0;
-        this.#state.view = option.id === 'quiz' ? 'quiz' : 'photo';
-        this.#state.photo = { status: 'idle', issues: [], message: '' };
-        this.#render();
-        if (option.id === 'camera') this.#startCamera();
-      });
-      return button;
+    const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary', 'data-start': '' }, 'Start face scan');
+    start.addEventListener('click', () => {
+      this.#state.qIndex = 0;
+      this.#state.view = 'photo';
+      this.#state.photo = { status: 'idle', issues: [], message: '' };
+      this.#render();
+      this.#startCamera();
     });
 
     return h(
       'div',
       { class: 'av-skin__panel' },
       h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Scan your face, get your routine'),
-      h('p', { class: 'av-skin__lede' }, 'We look at one photo on your device, estimate your skin type and suggest products from our store. It takes about a minute.'),
+      h('p', { class: 'av-skin__lede' }, 'We scan your face with your camera on this device, estimate your skin type and suggest products from our store. It takes under a minute.'),
       h(
         'ul',
         { class: 'av-skin__privacy' },
-        h('li', {}, 'Photos never leave your device. Nothing is uploaded or stored.'),
-        h('li', {}, 'The camera switches off as soon as you capture a photo or leave this step.'),
+        h('li', {}, 'Your camera feed never leaves your device. Nothing is uploaded or stored.'),
+        h('li', {}, 'The camera switches off as soon as the scan ends or you leave this step.'),
         h('li', {}, 'We do not estimate age, gender, ethnicity, identity or health conditions.')
       ),
-      h('div', { class: 'av-skin__actions' }, buttons),
+      h('div', { class: 'av-skin__actions' }, start),
       this.#disclaimer()
     );
   }
@@ -261,12 +238,10 @@ class AvSkinStudio extends HTMLElement {
   /* ---------------------------------------------------------------- */
 
   #viewPhoto() {
-    const { mode, photo } = this.#state;
+    const { photo } = this.#state;
     const body = h('div', { class: 'av-skin__panel' });
-    body.append(h('h2', { class: 'av-skin__title', 'data-focus': '' }, mode === 'camera' ? 'Scan with your camera' : 'Upload a photo'));
+    body.append(h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Face scan'));
 
-    const skip = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Answer questions instead');
-    skip.addEventListener('click', () => this.#continueWithoutPhoto());
     const back = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Back');
     back.addEventListener('click', () => {
       this.#state.view = 'welcome';
@@ -275,7 +250,7 @@ class AvSkinStudio extends HTMLElement {
 
     if (photo.status === 'loading') {
       body.append(
-        h('p', { class: 'av-skin__status', role: 'status' }, h('span', { class: 'av-skin__spinner', 'aria-hidden': 'true' }), mode === 'camera' ? 'Starting the camera and loading the on-device face detector…' : 'Analyzing your photo on this device…')
+        h('p', { class: 'av-skin__status', role: 'status' }, h('span', { class: 'av-skin__spinner', 'aria-hidden': 'true' }), 'Starting the camera and loading the on-device face detector…')
       );
       return body;
     }
@@ -299,13 +274,13 @@ class AvSkinStudio extends HTMLElement {
         this.#refs.wrap,
         this.#refs.hint,
         this.#refs.steps,
-        h('div', { class: 'av-skin__actions' }, back, skip)
+        h('div', { class: 'av-skin__actions' }, back)
       );
       return body;
     }
 
     if (photo.status === 'error') {
-      const retry = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, mode === 'camera' ? 'Try again' : 'Choose another photo');
+      const retry = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, 'Try again');
       retry.addEventListener('click', () => this.#resetPhoto());
       const issues = photo.issues.map((code) => this.#vision?.ISSUE_MESSAGES[code]).filter(Boolean);
       body.append(
@@ -315,37 +290,18 @@ class AvSkinStudio extends HTMLElement {
           h('p', {}, photo.message || 'The photo could not be used.'),
           issues.length ? h('ul', {}, issues.map((text) => h('li', {}, text))) : null
         ),
-        h('div', { class: 'av-skin__actions' }, back, retry, skip)
+        h('div', { class: 'av-skin__actions' }, back, retry)
       );
       return body;
     }
 
-    if (mode === 'camera') {
-      const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Start face scan');
-      start.addEventListener('click', () => this.#startCamera());
-      body.append(
-        h('p', { class: 'av-skin__lede' }, 'Your browser will ask for camera access. The video stays on this device and the camera switches off when the scan ends or you leave.'),
-        h('div', { class: 'av-skin__actions' }, back, skip, start)
-      );
-    } else {
-      const input = h('input', { type: 'file', accept: 'image/*', class: 'av-skin__file', id: 'av-skin-file' });
-      input.addEventListener('change', () => input.files?.[0] && this.#analyzeUpload(input.files[0]));
-      body.append(
-        h('p', { class: 'av-skin__lede' }, 'Choose a clear photo of your face looking at the camera in daylight, with no filters. It is read in your browser and never uploaded.'),
-        h('label', { class: 'av-skin__upload', for: 'av-skin-file' }, h('span', {}, 'Choose a photo'), input),
-        h('div', { class: 'av-skin__actions' }, back, skip)
-      );
-    }
+    const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Start face scan');
+    start.addEventListener('click', () => this.#startCamera());
+    body.append(
+      h('p', { class: 'av-skin__lede' }, 'Your browser will ask for camera access. The video stays on this device and the camera switches off when the scan ends or you leave.'),
+      h('div', { class: 'av-skin__actions' }, back, start)
+    );
     return body;
-  }
-
-  #continueWithoutPhoto() {
-    this.#discardSnapshot();
-    this.#state.mode = 'quiz';
-    this.#state.observations = null;
-    this.#state.view = 'quiz';
-    this.#state.qIndex = 0;
-    this.#render();
   }
 
   #resetPhoto() {
@@ -354,7 +310,7 @@ class AvSkinStudio extends HTMLElement {
     this.#state.photo = { status: 'idle', issues: [], message: '' };
     this.#state.observations = null;
     this.#render();
-    if (this.#state.mode === 'camera') this.#startCamera();
+    this.#startCamera();
   }
 
   async #loadVision() {
@@ -362,25 +318,24 @@ class AvSkinStudio extends HTMLElement {
     return this.#vision;
   }
 
-  async #createLandmarker(mode) {
+  async #createLandmarker() {
     const vision = await this.#loadVision();
     return vision.loadLandmarker({
       bundleUrl: this.#config.mediapipe.bundle,
       wasmUrl: this.#config.mediapipe.wasm,
       modelUrl: this.#config.mediapipe.model,
-      mode,
     });
   }
 
   #failPhoto(error) {
     this.#releaseDevices();
     const name = error && error.name;
-    let message = 'Something went wrong while preparing the scan. You can try again or continue with the questions only.';
-    if (name === 'NotAllowedError' || name === 'SecurityError') message = 'Camera access was blocked. Allow the camera in your browser settings, or upload a photo or continue with the questions instead.';
-    else if (name === 'NotFoundError' || name === 'OverconstrainedError') message = 'No camera was found on this device. You can upload a photo or continue with the questions.';
+    let message = 'Something went wrong while preparing the scan. Please try again.';
+    if (name === 'NotAllowedError' || name === 'SecurityError') message = 'Camera access was blocked. Allow the camera for this site in your browser settings and try again.';
+    else if (name === 'NotFoundError' || name === 'OverconstrainedError') message = 'No camera was found on this device. Open this page on a phone or a computer with a camera.';
     else if (name === 'NotReadableError') message = 'The camera is in use by another app. Close it and try again.';
-    else if (name === 'Insecure') message = 'The camera needs a secure (HTTPS) connection, which is not available here. You can upload a photo or continue with the questions.';
-    else if (name === 'LoadError') message = 'The on-device face detector could not be loaded. Check your connection, or continue with the questions only.';
+    else if (name === 'Insecure') message = 'The camera needs a secure (HTTPS) connection, which is not available here.';
+    else if (name === 'LoadError') message = 'The on-device face detector could not be loaded. Check your connection and try again.';
     this.#state.photo = { status: 'error', issues: [], message };
     this.#render();
   }
@@ -399,7 +354,7 @@ class AvSkinStudio extends HTMLElement {
         audio: false,
       });
       try {
-        this.#landmarker = await this.#createLandmarker('video');
+        this.#landmarker = await this.#createLandmarker();
       } catch (loadError) {
         loadError.name = 'LoadError';
         throw loadError;
@@ -424,6 +379,7 @@ class AvSkinStudio extends HTMLElement {
       return;
     }
     this.#landmarks = result.faceLandmarks?.length === 1 ? result.faceLandmarks[0] : null;
+    if (this.#shown >= 100) return;
     this.#liveIssues = this.#vision.assessGeometry(result);
     this.#tick += 1;
     const ready = this.#liveIssues.length === 0;
@@ -496,7 +452,12 @@ class AvSkinStudio extends HTMLElement {
       item.classList.toggle('is-active', this.#shown >= threshold && this.#shown < threshold + 100 / SCAN_STEPS.length - 1);
     });
     this.#announceProgress();
-    if (this.#shown >= 100) this.#finishScan();
+    if (this.#shown >= 100) {
+      window.clearInterval(this.#easeTimer);
+      this.#easeTimer = 0;
+      if (this.#refs.hint) this.#refs.hint.textContent = 'Scan complete';
+      window.setTimeout(() => this.#state.view === 'photo' && this.#finishScan(), COMPLETE_PAUSE_MS);
+    }
   }
 
   #announceProgress() {
@@ -514,49 +475,6 @@ class AvSkinStudio extends HTMLElement {
     this.#state.observations = observations;
     this.#state.photo = { status: 'idle', issues: [], message: '' };
     this.#startReport(false);
-  }
-
-  async #analyzeUpload(file) {
-    if (!file.type.startsWith('image/') || file.size > MAX_UPLOAD_BYTES) {
-      this.#state.photo = { status: 'error', issues: [], message: 'Please choose an image file smaller than 20 MB.' };
-      this.#render();
-      return;
-    }
-    this.#state.photo = { status: 'loading', issues: [], message: '' };
-    this.#render();
-    let bitmap;
-    try {
-      bitmap = await createImageBitmap(file);
-      try {
-        this.#landmarker = await this.#createLandmarker('image');
-      } catch (loadError) {
-        loadError.name = 'LoadError';
-        throw loadError;
-      }
-      const canvas = this.#vision.toAnalysisCanvas(bitmap, bitmap.width, bitmap.height);
-      const result = this.#landmarker.detect(canvas);
-      this.#finishAnalysis(canvas, result);
-    } catch (error) {
-      this.#failPhoto(error);
-    } finally {
-      bitmap?.close?.();
-    }
-  }
-
-  #finishAnalysis(canvas, result) {
-    const observations = this.#vision.analyzeCanvas(canvas, result);
-    this.#releaseDevices();
-    if (!observations.usable) {
-      this.#vision.discardCanvas(canvas);
-      this.#state.photo = { status: 'error', issues: observations.issues, message: 'This photo is not clear enough for the experimental scan.' };
-    } else {
-      this.#state.observations = observations;
-      this.#keepSnapshot(canvas);
-      this.#state.photo = { status: 'idle', issues: [], message: '' };
-      this.#startReport();
-      return;
-    }
-    this.#render();
   }
 
   #releaseDevices() {
@@ -644,7 +562,7 @@ class AvSkinStudio extends HTMLElement {
       this.#render();
       return;
     }
-    if (this.#state.refine) this.#state.refined = true;
+    this.#state.refined = true;
     this.#startReport();
   }
 
@@ -673,8 +591,7 @@ class AvSkinStudio extends HTMLElement {
     if (this.#state.qIndex > 0) {
       this.#state.qIndex -= 1;
     } else {
-      this.#state.view = this.#state.refine ? 'report' : 'welcome';
-      this.#state.refine = false;
+      this.#state.view = 'report';
     }
     this.#render();
   }
@@ -736,7 +653,6 @@ class AvSkinStudio extends HTMLElement {
     if (classification.photoOnly && !this.#state.refined) {
       const refine = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary av-skin__btn--small' }, 'Refine my result');
       refine.addEventListener('click', () => {
-        this.#state.refine = true;
         this.#state.qIndex = 0;
         this.#state.view = 'quiz';
         this.#render();
@@ -1009,15 +925,12 @@ class AvSkinStudio extends HTMLElement {
     const retake = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary' }, 'Retake the scan');
     retake.addEventListener('click', () => {
       this.#state.view = 'photo';
-      this.#state.refine = false;
-      this.#state.mode = this.#state.mode === 'quiz' ? this.#config.modes.find((mode) => mode !== 'quiz') || 'quiz' : this.#state.mode;
       this.#state.report = null;
       this.#resetPhoto();
     });
     const wipe = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--ghost' }, 'Delete my data');
     wipe.addEventListener('click', () => this.#reset(true));
-    const canScan = this.#config.modes.some((mode) => mode !== 'quiz');
-    return h('div', { class: 'av-skin__actions av-skin__actions--report' }, canScan ? retake : null, restart, wipe, h('p', { class: 'av-skin__muted' }, 'Nothing was uploaded or saved. Deleting clears your answers and results from this page.'));
+    return h('div', { class: 'av-skin__actions av-skin__actions--report' }, retake, restart, wipe, h('p', { class: 'av-skin__muted' }, 'Nothing was uploaded or saved. Deleting clears your answers and results from this page.'));
   }
 
   #reset(announce) {

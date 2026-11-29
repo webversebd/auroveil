@@ -272,8 +272,7 @@
 }
 
 .av-skin__btn:focus-visible,
-.av-skin__select:focus-visible,
-.av-skin__upload:focus-within {
+.av-skin__select:focus-visible {
   outline: 2px solid var(--av-panel);
   outline-offset: 3px;
 }
@@ -371,7 +370,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1);
 }
 
 .av-skin__hint {
@@ -379,26 +377,6 @@
   margin: 0 0 12px;
   text-align: center;
   font-weight: 600;
-}
-
-.av-skin__upload {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 24px;
-  border: 1px dashed var(--av-panel);
-  border-radius: 999px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.av-skin__file {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  opacity: 0;
-  overflow: hidden;
 }
 
 .av-skin__confidence {
@@ -691,7 +669,6 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  transform: scaleX(-1);
   pointer-events: none;
 }
 

@@ -1,7 +1,7 @@
 /**
  * Auroveil skin analysis, in-browser image observations.
  *
- * Loaded on demand after the visitor chooses a camera or upload scan. All
+ * Loaded on demand after the visitor starts the camera scan. All
  * processing happens on this device: frames are drawn to an off-screen canvas,
  * summarized into a few relative measurements and then discarded.
  *
@@ -29,13 +29,13 @@ export const ISSUE_MESSAGES = {
  * Loads MediaPipe Face Landmarker. Fails with an Error when the CDN files
  * cannot be fetched so the caller can fall back to the questionnaire.
  */
-export async function loadLandmarker({ bundleUrl, wasmUrl, modelUrl, mode }) {
+export async function loadLandmarker({ bundleUrl, wasmUrl, modelUrl }) {
   const { FaceLandmarker, FilesetResolver } = await import(/* @vite-ignore */ bundleUrl);
   tesselation = FaceLandmarker.FACE_LANDMARKS_TESSELATION || null;
   const fileset = await FilesetResolver.forVisionTasks(wasmUrl);
   const options = (delegate) => ({
     baseOptions: { modelAssetPath: modelUrl, delegate },
-    runningMode: mode === 'video' ? 'VIDEO' : 'IMAGE',
+    runningMode: 'VIDEO',
     numFaces: 2,
   });
   try {
@@ -56,13 +56,16 @@ export function cloneCanvas(source) {
   return canvas;
 }
 
+const REGION_CHIPS = { forehead: 'Forehead', nose: 'Nose', leftCheek: 'Cheek', rightCheek: 'Cheek', chin: 'Chin' };
+
 /**
  * Draws the live scan effect over the camera preview: a dimmed backdrop with a
- * face-shaped window, a landmark mesh that is revealed by a sweeping light
- * band, corner brackets and pulsing probes on the forehead, nose, cheeks and
- * chin. The overlay is drawn in the same cover-fit space as the video element.
+ * face-shaped window, a progress ring that fills around the face outline, a
+ * landmark mesh that is revealed by a light band moving down the face, and
+ * status chips that appear on the forehead, nose, cheeks and chin as the band
+ * passes them. The overlay is drawn in the same cover-fit space as the video.
  */
-export function drawScanOverlay(canvas, landmarks, frame, { time, scanning }) {
+export function drawScanOverlay(canvas, landmarks, frame, { progress, time, scanning }) {
   const context = canvas.getContext('2d');
   if (!context) return;
   const ratio = window.devicePixelRatio || 1;
@@ -74,31 +77,26 @@ export function drawScanOverlay(canvas, landmarks, frame, { time, scanning }) {
   }
   context.clearRect(0, 0, width, height);
 
-  const scale = Math.max(width / frame.width, height / frame.height);
-  const offsetX = (width - frame.width * scale) / 2;
-  const offsetY = (height - frame.height * scale) / 2;
-  const point = (p) => ({ x: p.x * frame.width * scale + offsetX, y: p.y * frame.height * scale + offsetY });
   const mint = '126, 242, 212';
-
-  const tracePath = (points) => {
-    context.beginPath();
-    points.forEach((p, order) => (order === 0 ? context.moveTo(p.x, p.y) : context.lineTo(p.x, p.y)));
-    context.closePath();
-  };
+  const done = progress >= 1;
+  const accent = done ? '110, 231, 160' : mint;
 
   if (!landmarks) {
-    const cx = width / 2;
-    const cy = height / 2;
     context.save();
     context.setLineDash([10 * ratio, 8 * ratio]);
     context.lineWidth = 2 * ratio;
-    context.strokeStyle = `rgba(${mint}, 0.8)`;
+    context.strokeStyle = `rgba(${mint}, 0.85)`;
     context.beginPath();
-    context.ellipse(cx, cy, width * 0.28, height * 0.34, 0, 0, Math.PI * 2);
+    context.ellipse(width / 2, height / 2, width * 0.28, height * 0.33, 0, 0, Math.PI * 2);
     context.stroke();
     context.restore();
     return;
   }
+
+  const scale = Math.max(width / frame.width, height / frame.height);
+  const offsetX = (width - frame.width * scale) / 2;
+  const offsetY = (height - frame.height * scale) / 2;
+  const point = (p) => ({ x: p.x * frame.width * scale + offsetX, y: p.y * frame.height * scale + offsetY });
 
   const oval = FACE_OVAL.map((index) => point(landmarks[index]));
   const top = point(landmarks[10]).y;
@@ -106,9 +104,16 @@ export function drawScanOverlay(canvas, landmarks, frame, { time, scanning }) {
   const xs = oval.map((p) => p.x);
   const left = Math.min(...xs);
   const right = Math.max(...xs);
+  const centerX = (left + right) / 2;
+
+  const tracePath = (points) => {
+    context.beginPath();
+    points.forEach((p, order) => (order === 0 ? context.moveTo(p.x, p.y) : context.lineTo(p.x, p.y)));
+    context.closePath();
+  };
 
   context.save();
-  context.fillStyle = 'rgba(8, 12, 14, 0.5)';
+  context.fillStyle = 'rgba(8, 12, 14, 0.55)';
   context.beginPath();
   context.rect(0, 0, width, height);
   oval.forEach((p, order) => (order === 0 ? context.moveTo(p.x, p.y) : context.lineTo(p.x, p.y)));
@@ -118,43 +123,49 @@ export function drawScanOverlay(canvas, landmarks, frame, { time, scanning }) {
 
   context.save();
   context.lineJoin = 'round';
-  context.lineWidth = 2.5 * ratio;
-  context.strokeStyle = `rgb(${mint})`;
-  context.shadowColor = `rgb(${mint})`;
-  context.shadowBlur = 16 * ratio;
+  context.lineCap = 'round';
+  context.lineWidth = 3 * ratio;
+  context.strokeStyle = 'rgba(255, 255, 255, 0.28)';
   tracePath(oval);
   context.stroke();
-  context.restore();
 
-  const arm = Math.min(right - left, bottom - top) * 0.16;
-  const pad = 14 * ratio;
-  context.save();
-  context.lineWidth = 3 * ratio;
-  context.lineCap = 'round';
-  context.strokeStyle = '#fff';
-  [[left - pad, top - pad, 1, 1], [right + pad, top - pad, -1, 1], [left - pad, bottom + pad, 1, -1], [right + pad, bottom + pad, -1, -1]].forEach(([x, y, dx, dy]) => {
+  if (progress > 0) {
+    const closed = [...oval, oval[0]];
+    const lengths = closed.slice(1).map((p, i) => Math.hypot(p.x - closed[i].x, p.y - closed[i].y));
+    const target = lengths.reduce((total, value) => total + value, 0) * Math.min(progress, 1);
+    context.lineWidth = 4.5 * ratio;
+    context.strokeStyle = `rgb(${accent})`;
+    context.shadowColor = `rgb(${accent})`;
+    context.shadowBlur = 16 * ratio;
     context.beginPath();
-    context.moveTo(x + dx * arm, y);
-    context.lineTo(x, y);
-    context.lineTo(x, y + dy * arm);
+    context.moveTo(closed[0].x, closed[0].y);
+    let walked = 0;
+    for (let i = 0; i < lengths.length && walked < target; i += 1) {
+      const portion = Math.min(1, (target - walked) / lengths[i]);
+      context.lineTo(closed[i].x + (closed[i + 1].x - closed[i].x) * portion, closed[i].y + (closed[i + 1].y - closed[i].y) * portion);
+      walked += lengths[i];
+    }
     context.stroke();
-  });
+  }
   context.restore();
 
   if (!scanning) return;
 
-  const sweep = top + (bottom - top) * ((time / 2200) % 1);
+  const sweep = top + (bottom - top) * Math.min(progress, 1);
 
   context.save();
   tracePath(oval);
   context.clip();
-
+  if (done) {
+    context.fillStyle = `rgba(${accent}, 0.16)`;
+    context.fillRect(0, 0, width, height);
+  }
+  context.beginPath();
+  context.rect(0, 0, width, done ? height : sweep);
+  context.clip();
   if (tesselation) {
-    context.beginPath();
-    context.rect(0, 0, width, sweep);
-    context.clip();
     context.lineWidth = 0.7 * ratio;
-    context.strokeStyle = `rgba(${mint}, 0.5)`;
+    context.strokeStyle = `rgba(${accent}, 0.5)`;
     context.beginPath();
     tesselation.forEach(({ start, end }) => {
       const a = point(landmarks[start]);
@@ -164,37 +175,86 @@ export function drawScanOverlay(canvas, landmarks, frame, { time, scanning }) {
     });
     context.stroke();
   }
-  context.restore();
-
-  context.save();
-  tracePath(oval);
-  context.clip();
-  const trail = context.createLinearGradient(0, sweep - 70 * ratio, 0, sweep);
-  trail.addColorStop(0, `rgba(${mint}, 0)`);
-  trail.addColorStop(1, `rgba(${mint}, 0.4)`);
-  context.fillStyle = trail;
-  context.fillRect(0, sweep - 70 * ratio, width, 70 * ratio);
-  context.shadowColor = `rgb(${mint})`;
-  context.shadowBlur = 18 * ratio;
-  context.fillStyle = '#eafffa';
-  context.fillRect(left, sweep - 1.5 * ratio, right - left, 3 * ratio);
-  context.restore();
-
-  const boxes = regionBoxes(landmarks, frame.width, frame.height);
-  Object.values(boxes).forEach((rect, order) => {
-    if (!rect) return;
-    const center = point({ x: (rect.x0 + rect.x1) / 2 / frame.width, y: (rect.y0 + rect.y1) / 2 / frame.height });
-    const phase = ((time / 900 + order * 0.23) % 1);
-    context.save();
-    context.strokeStyle = `rgba(255, 255, 255, ${0.9 - phase * 0.8})`;
-    context.lineWidth = 1.5 * ratio;
+  for (let index = 0; index < landmarks.length; index += 4) {
+    const { x, y } = point(landmarks[index]);
+    const twinkle = 0.5 + 0.5 * Math.sin(time / 240 + index);
+    context.fillStyle = `rgba(255, 255, 255, ${0.35 + twinkle * 0.6})`;
     context.beginPath();
-    context.arc(center.x, center.y, (4 + phase * 14) * ratio, 0, Math.PI * 2);
-    context.stroke();
-    context.fillStyle = '#fff';
-    context.beginPath();
-    context.arc(center.x, center.y, 2.5 * ratio, 0, Math.PI * 2);
+    context.arc(x, y, (1 + twinkle) * ratio, 0, Math.PI * 2);
     context.fill();
+  }
+  context.restore();
+
+  if (!done) {
+    context.save();
+    tracePath(oval);
+    context.clip();
+    const trail = context.createLinearGradient(0, sweep - 80 * ratio, 0, sweep);
+    trail.addColorStop(0, `rgba(${mint}, 0)`);
+    trail.addColorStop(1, `rgba(${mint}, 0.35)`);
+    context.fillStyle = trail;
+    context.fillRect(0, sweep - 80 * ratio, width, 80 * ratio);
+    context.shadowColor = `rgb(${mint})`;
+    context.shadowBlur = 20 * ratio;
+    context.fillStyle = '#eafffa';
+    context.fillRect(left, sweep - 1.5 * ratio, right - left, 3 * ratio);
+    context.restore();
+  }
+
+  const fontSize = 11 * ratio;
+  context.font = `600 ${fontSize}px system-ui, sans-serif`;
+  context.textBaseline = 'middle';
+  const boxes = regionBoxes(landmarks, frame.width, frame.height);
+  Object.entries(boxes).forEach(([name, rect]) => {
+    if (!rect) return;
+    const probe = point({ x: (rect.x0 + rect.x1) / 2 / frame.width, y: (rect.y0 + rect.y1) / 2 / frame.height });
+    if (sweep < probe.y && !done) return;
+    const fresh = !done && sweep - probe.y < (bottom - top) * 0.18;
+    const label = REGION_CHIPS[name];
+    const textWidth = context.measureText(label).width;
+    const chipWidth = textWidth + 34 * ratio;
+    const chipHeight = 22 * ratio;
+    const toLeft = probe.x < centerX;
+    let chipX = toLeft ? probe.x - 10 * ratio - chipWidth : probe.x + 10 * ratio;
+    chipX = Math.max(4 * ratio, Math.min(width - chipWidth - 4 * ratio, chipX));
+    const chipY = probe.y - chipHeight / 2;
+
+    context.save();
+    context.fillStyle = `rgb(${accent})`;
+    context.beginPath();
+    context.arc(probe.x, probe.y, 3 * ratio, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = `rgba(${accent}, 0.7)`;
+    context.lineWidth = 1 * ratio;
+    context.beginPath();
+    context.moveTo(probe.x, probe.y);
+    context.lineTo(toLeft ? chipX + chipWidth : chipX, probe.y);
+    context.stroke();
+    context.fillStyle = 'rgba(8, 12, 14, 0.72)';
+    context.beginPath();
+    context.roundRect(chipX, chipY, chipWidth, chipHeight, chipHeight / 2);
+    context.fill();
+    context.strokeStyle = `rgba(${accent}, 0.8)`;
+    context.stroke();
+
+    const iconX = chipX + 12 * ratio;
+    if (fresh) {
+      context.strokeStyle = `rgb(${accent})`;
+      context.lineWidth = 2 * ratio;
+      context.beginPath();
+      context.arc(iconX, probe.y, 4.5 * ratio, time / 120, time / 120 + Math.PI * 1.4);
+      context.stroke();
+    } else {
+      context.strokeStyle = `rgb(${accent})`;
+      context.lineWidth = 2 * ratio;
+      context.beginPath();
+      context.moveTo(iconX - 4 * ratio, probe.y);
+      context.lineTo(iconX - 1 * ratio, probe.y + 3 * ratio);
+      context.lineTo(iconX + 4.5 * ratio, probe.y - 3.5 * ratio);
+      context.stroke();
+    }
+    context.fillStyle = '#fff';
+    context.fillText(label, chipX + 22 * ratio, probe.y + ratio * 0.5);
     context.restore();
   });
 }

@@ -18,7 +18,7 @@ Points are added to Normal, Dry, Oily, Combination and Sensitive from the answer
 
 ### Photo-only estimate (default flow)
 
-When the person scans or uploads a photo and does not answer the washing and daytime questions, the type comes from the photo observations alone:
+When the person scans their face and does not answer the washing and daytime questions, the type comes from the photo observations alone:
 
 | Observation | Result |
 | --- | --- |
