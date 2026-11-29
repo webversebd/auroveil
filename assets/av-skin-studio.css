@@ -359,7 +359,7 @@
 .av-skin__video-wrap {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   max-width: 420px;
   margin: 0 auto 12px;
   border-radius: var(--av-radius);
@@ -733,13 +733,60 @@
   --marker: #ff9a1f;
 
   position: absolute;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--marker) 0 38%, transparent 70%);
   opacity: 0;
-  animation: av-skin-marker 0.5s ease-out forwards, av-skin-pulse 2s ease-in-out 0.6s infinite;
+  animation: av-skin-marker 0.5s ease-out forwards;
+}
+
+.av-skin__marker--area {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--marker), transparent);
+  transform: translate(-50%, -50%);
+  animation-name: av-skin-area;
+}
+
+.av-skin__marker--l1 {
+  --level: 0.5;
+}
+
+.av-skin__marker--l2 {
+  --level: 0.75;
+}
+
+.av-skin__marker--l3 {
+  --level: 0.95;
+}
+
+.av-skin__marker--spot {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 3px solid var(--marker);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85), 0 0 12px var(--marker);
+}
+
+.av-skin__pin {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b1b1b;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+  transform: translate(35%, -35%);
+}
+
+.av-skin__marker--area .av-skin__pin {
+  top: 50%;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 .av-skin__marker--oiliness,
@@ -774,15 +821,20 @@
   }
 
   to {
-    opacity: 0.9;
+    opacity: 1;
     transform: scale(1);
   }
 }
 
-@keyframes av-skin-pulse {
-  50% {
-    opacity: 0.6;
-    transform: scale(1.25);
+@keyframes av-skin-area {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+
+  to {
+    opacity: var(--level, 0.7);
+    transform: translate(-50%, -50%) scale(1.15);
   }
 }
 
@@ -825,11 +877,16 @@
 .av-skin__swatch {
   --marker: #ff9a1f;
 
-  display: inline-block;
-  width: 14px;
-  height: 14px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--marker);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .av-skin__swatch--tzone,
@@ -855,6 +912,76 @@
 @media (prefers-reduced-motion: reduce) {
   .av-skin__marker {
     animation: none;
-    opacity: 0.9;
+    opacity: var(--level, 0.9);
   }
+
+  .av-skin__marker--spot {
+    opacity: 1;
+  }
+}
+
+.av-skin__legend-item .av-skin__swatch {
+  width: 14px;
+  height: 14px;
+}
+
+.av-skin__findings {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.av-skin__finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.av-skin__finding-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.av-skin__scan-steps {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin: 0 auto 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.av-skin__scan-steps li {
+  position: relative;
+  padding-inline-start: 26px;
+  opacity: 0.5;
+}
+
+.av-skin__scan-steps li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.25em;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+
+.av-skin__scan-steps li.is-active {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.av-skin__scan-steps li.is-done {
+  opacity: 1;
+}
+
+.av-skin__scan-steps li.is-done::before {
+  border-color: #1f9d7a;
+  background: #1f9d7a;
 }

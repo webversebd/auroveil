@@ -48,4 +48,6 @@ Needs `popover` for the floating menu (modern browsers; older browsers get a pla
 
 ## Scan animation and face map
 
-While the camera is on, `drawScanOverlay` in `av-skin-vision.js` draws a face outline, landmark dots, T-zone (dashed) and U-zone outlines and a sweeping scan band on a canvas above the video, in the same cover-fit space. The report shows a face map: the scanned frame with the zone outlines and pulsing markers (oiliness, redness, dryness, possible breakout, darker spot) placed from the per-region measurements. Markers are kept only when they appear in at least half of the six sampled frames. Product cards show the brand (vendor) name from the catalogue.
+While the camera is on, `drawScanOverlay` in `av-skin-vision.js` draws a dimmed backdrop with a face-shaped window, corner brackets, a landmark mesh (MediaPipe face tesselation) revealed by a sweeping light band, and pulsing probes on the forehead, nose, cheeks and chin. A step list under the video ticks off as the percentage rises.
+
+The report shows "Where we noticed signs on your face": the scanned frame with T-zone and U-zone outlines, soft coloured heat areas for oiliness, redness and dryness, rings for possible breakouts and darker spots, and numbered pins. A numbered findings list names the area, the sign, a mild/moderate/strong level and a short explanation. Markers are kept only when they appear in at least half of the six sampled frames. Product cards show the brand (vendor) name from the catalogue.

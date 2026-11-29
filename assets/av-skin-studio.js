@@ -22,6 +22,16 @@ const SIGN_LABELS = {
   acne: 'Possible breakout',
   dark_spots: 'Darker spot',
 };
+const SIGN_HINTS = {
+  oiliness: 'Shine that suggests excess oil.',
+  redness: 'Skin that looks redder than the area around it.',
+  dryness: 'Matte, rough-looking skin.',
+  acne: 'A small red spot.',
+  dark_spots: 'A spot darker than the skin around it.',
+};
+const LEVEL_LABELS = { 1: 'Mild', 2: 'Moderate', 3: 'Strong' };
+const REGION_LABELS = { forehead: 'Forehead', nose: 'Nose', leftCheek: 'Right cheek', rightCheek: 'Left cheek', chin: 'Chin' };
+const SCAN_STEPS = ['Mapping your face', 'Reading oil balance', 'Checking redness and dryness', 'Looking for spots and marks'];
 const REFINE_IDS = ['concerns', 'goal', 'budget'];
 
 function h(tag, props = {}, ...children) {
@@ -283,10 +293,12 @@ class AvSkinStudio extends HTMLElement {
         this.#refs.overlay,
         this.#refs.percent
       );
+      this.#refs.steps = h('ul', { class: 'av-skin__scan-steps' }, SCAN_STEPS.map((label) => h('li', {}, label)));
       body.append(
         h('p', { class: 'av-skin__lede' }, 'Face the camera in even light, without filters or heavy makeup. The scan starts by itself.'),
         this.#refs.wrap,
         this.#refs.hint,
+        this.#refs.steps,
         h('div', { class: 'av-skin__actions' }, back, skip)
       );
       return body;
@@ -478,6 +490,11 @@ class AvSkinStudio extends HTMLElement {
   #easeProgress() {
     if (this.#shown < this.#target) this.#shown = Math.min(this.#target, this.#shown + 2);
     if (this.#refs.percent) this.#refs.percent.textContent = `${this.#shown}%`;
+    this.#refs.steps?.querySelectorAll('li').forEach((item, index) => {
+      const threshold = (index / SCAN_STEPS.length) * 100;
+      item.classList.toggle('is-done', this.#shown >= threshold + 100 / SCAN_STEPS.length - 1);
+      item.classList.toggle('is-active', this.#shown >= threshold && this.#shown < threshold + 100 / SCAN_STEPS.length - 1);
+    });
     this.#announceProgress();
     if (this.#shown >= 100) this.#finishScan();
   }
@@ -782,12 +799,11 @@ class AvSkinStudio extends HTMLElement {
       const region = regions[name];
       if (!region) return null;
       const rect = document.createElementNS(SVG_NS, 'rect');
-      const radius = Math.min(region.w, region.h) / 2;
       rect.setAttribute('x', region.x);
       rect.setAttribute('y', region.y);
       rect.setAttribute('width', region.w);
       rect.setAttribute('height', region.h);
-      rect.setAttribute('rx', radius);
+      rect.setAttribute('rx', Math.min(region.w, region.h) / 2);
       rect.setAttribute('class', dashed ? 'av-skin__zone av-skin__zone--t' : 'av-skin__zone');
       return rect;
     };
@@ -804,32 +820,46 @@ class AvSkinStudio extends HTMLElement {
     image.setAttribute('role', 'img');
     image.setAttribute('aria-label', 'Your photo with the areas the scan marked');
 
-    const dots = markers.map((marker, index) =>
-      h('span', {
-        class: `av-skin__marker av-skin__marker--${marker.type}`,
-        style: `left:${(marker.x * 100).toFixed(1)}%;top:${(marker.y * 100).toFixed(1)}%;animation-delay:${index * 120}ms`,
-        'aria-hidden': 'true',
-      })
-    );
+    const pins = markers.map((marker, index) => {
+      const isArea = marker.w > 0;
+      const style = [`left:${(marker.x * 100).toFixed(1)}%`, `top:${(marker.y * 100).toFixed(1)}%`, `animation-delay:${index * 140}ms`];
+      if (isArea) style.push(`width:${(marker.w * 100).toFixed(1)}%`, `height:${(marker.h * 100).toFixed(1)}%`);
+      return h(
+        'span',
+        { class: `av-skin__marker av-skin__marker--${marker.type} ${isArea ? 'av-skin__marker--area' : 'av-skin__marker--spot'} av-skin__marker--l${marker.level || 1}`, style: style.join(';'), 'aria-hidden': 'true' },
+        h('i', { class: 'av-skin__pin' }, String(index + 1))
+      );
+    });
 
-    const types = [...new Set(markers.map((marker) => marker.type))];
-    const legend = types.length
-      ? types.map((type) => h('li', { class: 'av-skin__legend-item' }, h('span', { class: `av-skin__swatch av-skin__swatch--${type}`, 'aria-hidden': 'true' }), SIGN_LABELS[type]))
-      : [h('li', { class: 'av-skin__legend-item' }, 'No clear signs were marked.')];
+    const findings = markers.length
+      ? markers.map((marker, index) =>
+          h(
+            'li',
+            { class: 'av-skin__finding' },
+            h('span', { class: `av-skin__swatch av-skin__swatch--${marker.type}`, 'aria-hidden': 'true' }, String(index + 1)),
+            h(
+              'span',
+              { class: 'av-skin__finding-text' },
+              h('strong', {}, `${REGION_LABELS[marker.region]}: ${SIGN_LABELS[marker.type]}`),
+              h('span', { class: 'av-skin__muted' }, `${LEVEL_LABELS[marker.level || 1]}. ${SIGN_HINTS[marker.type]}`)
+            )
+          )
+        )
+      : [h('li', { class: 'av-skin__finding' }, 'No clear signs were marked in this scan.')];
 
     return h(
       'section',
       { class: 'av-skin__card av-skin__facemap' },
-      h('h3', { class: 'av-skin__heading' }, 'Your face map'),
-      h('div', { class: 'av-skin__facemap-stage' }, image, svg, dots, h('p', { class: 'av-skin__facemap-type' }, h('span', {}, 'Your skin type'), classification.skinType)),
+      h('h3', { class: 'av-skin__heading' }, 'Where we noticed signs on your face'),
+      h('div', { class: 'av-skin__facemap-stage' }, image, svg, pins, h('p', { class: 'av-skin__facemap-type' }, h('span', {}, 'Your skin type'), classification.skinType)),
       h(
         'ul',
         { class: 'av-skin__legend-list' },
-        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--tzone', 'aria-hidden': 'true' }), 'T-zone'),
-        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--uzone', 'aria-hidden': 'true' }), 'U-zone'),
-        legend
+        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--tzone', 'aria-hidden': 'true' }), 'T-zone (dashed)'),
+        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--uzone', 'aria-hidden': 'true' }), 'U-zone (solid)')
       ),
-      h('p', { class: 'av-skin__muted' }, 'Experimental. Markers show where the scan noticed a sign, not a diagnosis. Your photo stays on this page only and is deleted when you start over, retake or leave.')
+      h('ol', { class: 'av-skin__findings' }, findings),
+      h('p', { class: 'av-skin__muted' }, 'Experimental. Markers show where the scan noticed a sign from colour and brightness, not a diagnosis. Your photo stays on this page only and is deleted when you start over, retake or leave.')
     );
   }
 
