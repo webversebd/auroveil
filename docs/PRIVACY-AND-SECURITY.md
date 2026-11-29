@@ -9,13 +9,13 @@
 
 ## Camera handling
 
-* The camera starts only after a click on "Turn on camera", after consent.
-* Tracks are stopped when a photo is captured, the step changes, the visitor retakes or skips, the tab is hidden, the page is hidden or closed, and when the component is removed.
+* The camera starts only after the visitor presses a camera link or "Start face scan". The browser camera permission prompt is the consent step.
+* Tracks are stopped when the scan ends, the step changes, the visitor retakes or skips, the tab is hidden, the page is hidden or closed, and when the component is removed.
 * Permission errors, missing cameras, cameras in use and insecure pages each show a plain explanation and an alternative (upload or questions).
 
 ## Consent and controls
 
-* Consent checkbox before anything starts, including the confirmation that the person is 18 or older.
+* The welcome screen lists the privacy rules, and the browser asks for permission before the camera starts.
 * Every optional question can be skipped, and the photo can be skipped.
 * "Retake the scan", "Start over" and "Delete my data" are on the report. Delete clears all answers and results and returns to the first screen.
 

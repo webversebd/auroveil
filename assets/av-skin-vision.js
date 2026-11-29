@@ -148,6 +148,42 @@ function laplacianVariance(image, rect) {
   return sumSquares / count - mean * mean;
 }
 
+/**
+ * Splits a region into small blocks and measures how uneven it is: spread of
+ * brightness, share of clearly darker blocks and share of redder blocks.
+ */
+function blockProfile(image, rect, size = 6) {
+  const { data, width } = image;
+  const lumas = [];
+  const reds = [];
+  for (let y = rect.y0; y + size <= rect.y1; y += size) {
+    for (let x = rect.x0; x + size <= rect.x1; x += size) {
+      let luma = 0;
+      let red = 0;
+      let total = 0;
+      for (let dy = 0; dy < size; dy += 1) {
+        for (let dx = 0; dx < size; dx += 1) {
+          const index = ((y + dy) * width + x + dx) * 4;
+          luma += luminance(data, index);
+          red += data[index];
+          total += data[index] + data[index + 1] + data[index + 2];
+        }
+      }
+      lumas.push(luma / (size * size));
+      reds.push(red / Math.max(total, 1));
+    }
+  }
+  if (lumas.length < 6) return null;
+  const meanLuma = average(lumas);
+  const meanRed = average(reds);
+  const spread = Math.sqrt(average(lumas.map((value) => (value - meanLuma) ** 2)));
+  return {
+    unevenness: spread / Math.max(meanLuma, 1),
+    darkShare: lumas.filter((value) => value < meanLuma * 0.82).length / lumas.length,
+    redShare: reds.filter((value) => value > meanRed + 0.025).length / reds.length,
+  };
+}
+
 function average(values) {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
@@ -212,15 +248,80 @@ export function analyzeCanvas(canvas, landmarkerResult) {
 
   const redShift = average(cheeks.map((item) => item.chroma)) - face.chroma;
 
-  return {
+  const profiles = [regions.leftCheek, regions.rightCheek, regions.forehead]
+    .filter(Boolean)
+    .map((rect) => blockProfile(image, rect))
+    .filter(Boolean);
+
+  const observations = {
     issues: [],
     usable: true,
     tZoneShine: band(average(tZone.map((item) => item.shine)), 0.02, 0.08, ['lower', 'typical', 'higher']),
     cheekShine: band(average(cheeks.map((item) => item.shine)), 0.02, 0.08, ['lower', 'typical', 'higher']),
     texture: band(average(cheeks.map((item) => item.texture)), 0.035, 0.07, ['smoother', 'typical', 'rougher']),
     redness: redShift > 0.015 ? 'higher' : 'typical',
+    unevenness: profiles.length ? average(profiles.map((item) => item.unevenness)) : 0,
+    darkShare: profiles.length ? average(profiles.map((item) => item.darkShare)) : 0,
+    redShare: profiles.length ? average(profiles.map((item) => item.redShare)) : 0,
+  };
+  observations.concerns = detectConcerns(observations);
+  return observations;
+}
+
+/** Maps observations to concern ids used by the recommendation engine. */
+function detectConcerns(observations) {
+  const found = [];
+  if (observations.redShare > 0.1) found.push('acne');
+  if (observations.redness === 'higher') found.push('redness');
+  if (observations.darkShare > 0.12) found.push('dark_spots');
+  if (observations.unevenness > 0.1) found.push('uneven_tone');
+  if (observations.tZoneShine === 'higher' || observations.cheekShine === 'higher') found.push('oiliness');
+  if (observations.cheekShine === 'lower' && observations.texture === 'rougher') found.push('dryness');
+  if (observations.texture === 'rougher') found.push('pores');
+  return found.slice(0, 4);
+}
+
+/**
+ * Combines several frames into one result: bands use the most common value
+ * and a concern is kept when it showed up in at least half of the frames.
+ */
+export function mergeObservations(list) {
+  if (!list.length) return null;
+  const common = (key) => {
+    const counts = {};
+    list.forEach((item) => (counts[item[key]] = (counts[item[key]] || 0) + 1));
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  };
+  const counts = {};
+  list.forEach((item) => item.concerns.forEach((id) => (counts[id] = (counts[id] || 0) + 1)));
+  const concerns = Object.entries(counts)
+    .filter(([, count]) => count >= list.length / 2)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => id)
+    .slice(0, 4);
+  return {
+    issues: [],
+    usable: true,
+    tZoneShine: common('tZoneShine'),
+    cheekShine: common('cheekShine'),
+    texture: common('texture'),
+    redness: common('redness'),
+    unevenness: average(list.map((item) => item.unevenness)),
+    darkShare: average(list.map((item) => item.darkShare)),
+    redShare: average(list.map((item) => item.redShare)),
+    concerns,
   };
 }
+
+const CONCERN_NAMES = {
+  acne: 'possible breakouts',
+  redness: 'redness',
+  dark_spots: 'darker spots or marks',
+  uneven_tone: 'uneven tone',
+  oiliness: 'excess shine',
+  dryness: 'dry, rough areas',
+  pores: 'visible texture or pores',
+};
 
 /** Human readable lines for the report. */
 export function describeObservations(observations) {
@@ -238,5 +339,8 @@ export function describeObservations(observations) {
       ? 'Cheeks looked slightly redder than the rest of the face.'
       : 'No unusual redness stood out.',
   ];
+  if (observations.concerns?.length) {
+    lines.push('Visible signs the scan picked up: ' + observations.concerns.map((id) => CONCERN_NAMES[id]).join(', ') + '.');
+  }
   return lines;
 }

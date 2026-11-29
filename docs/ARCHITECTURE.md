@@ -4,7 +4,7 @@
 
 1. A floating button (bottom left, every page except the analysis page) opens a small menu: scan with camera, upload a photo, or answer questions only.
 2. Each option links to `/pages/skin-analysis?start=<camera|upload|quiz>`. The page opens with that mode preselected.
-3. On the page: consent, then a face scan (camera or upload). The scan result goes straight to a report with the skin type estimate and products from the store, with no questionnaire.
+3. On the page: the floating menu opens the page with ?start=camera, which turns the camera on right away. The scan starts by itself once a frontal face is held for about one second, shows a scan line and a percentage, samples six frames and merges them. The result goes straight to a report with the skin type estimate, detected visible signs (redness, shine, texture, uneven tone, darker spots) and products from the store, with no questionnaire.
 4. Optional: "Refine my result" asks three quick questions (concerns, goal, budget) and rebuilds the report. People who prefer not to use a photo can choose "Answer questions instead" and answer the full seven questions.
 
 ## Files
@@ -35,7 +35,7 @@ Products are never hard-coded. A routine step is a section block that points to 
 
 * The floating button adds one snippet with inline CSS and no script to every page.
 * The studio JavaScript and CSS load on the analysis page only.
-* MediaPipe (script, WASM and the face model) is requested only after the visitor clicks "Turn on camera" or picks a file. Visitors who answer the questions only never download it.
+* MediaPipe (script, WASM and the face model) is requested only after the visitor opens the camera link, presses "Start face scan" or picks a file. Visitors who answer the questions only never download it.
 * Product data is limited to 50 products per routine step and 20 variants per product, with descriptions cut to 400 characters.
 
 ## Cart integration

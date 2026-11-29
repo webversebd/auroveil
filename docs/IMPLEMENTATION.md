@@ -31,7 +31,7 @@ Work was done on the GitHub-connected theme (`auroveil/main`, synced from the `m
 ## Theme editor settings
 
 * Theme settings > AV skin analysis: show or hide the button, page, labels, menu options.
-* Page section: heading, introduction, start label, consent text, camera and upload toggles, MediaPipe URLs, budget bands, products per step, price and cart options, colors, radius, padding, routine step blocks.
+* Page section: heading, introduction, start label, camera and upload toggles, MediaPipe URLs, budget bands, products per step, price and cart options, colors, radius, padding, routine step blocks.
 
 The questionnaire wording and the fixed disclaimer live in `assets/av-skin-engine.js` and are intentionally not editable in the theme editor.
 
@@ -45,4 +45,4 @@ The questionnaire wording and the fixed disclaimer live in `assets/av-skin-engin
 * **First scan downloads the face model** (a few megabytes) from a CDN. Offline visitors can still use the questions.
 * **Not tested in a real browser or against the real CDN from the build environment.** The scan path must be checked on a device after deployment.
 * **Questionnaire copy is in English only.**
-* Visitors under 18 are asked not to use the tool (consent text). The tool does not check age.
+* The tool does not check age. The welcome screen states the privacy rules and the browser asks for camera permission.

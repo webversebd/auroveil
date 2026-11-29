@@ -58,8 +58,7 @@
           "moneyFormat": {{ shop.money_format | json }},
           "modes": [{{ modes }}],
           "text": {
-            "startLabel": {{ s.start_label | json }},
-            "consent": {{ s.consent | json }}
+            "startLabel": {{ s.start_label | json }}
           },
           "options": {
             "perStep": {{ s.per_step }},
@@ -141,12 +140,6 @@
       "default": "Scan your face or upload a photo and get a skin type estimate with a routine built from products we sell. Free, private and ready in about a minute."
     },
     { "type": "text", "id": "start_label", "label": "Start button label", "default": "Start my analysis" },
-    {
-      "type": "textarea",
-      "id": "consent",
-      "label": "Consent text",
-      "default": "I am 18 or older. I agree to have my answers and, if I choose a scan, my photo processed on this device. Nothing is uploaded or stored."
-    },
     { "type": "header", "content": "Photo scan" },
     { "type": "checkbox", "id": "enable_camera", "label": "Allow camera scan", "default": true },
     { "type": "checkbox", "id": "enable_upload", "label": "Allow photo upload", "default": true },

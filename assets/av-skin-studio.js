@@ -1,7 +1,7 @@
 /**
  * Auroveil Skin Analysis Studio.
  *
- * <av-skin-studio> renders a multi-step flow: consent, optional camera or
+ * <av-skin-studio> renders a multi-step flow: optional camera or
  * photo scan, a seven question questionnaire and a report with products from
  * the store catalogue. Nothing is uploaded or stored: all answers live in
  * memory on this page and the optional photo is discarded right after it is
@@ -11,6 +11,8 @@
 const MODES = ['camera', 'upload', 'quiz'];
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const DETECT_INTERVAL_MS = 500;
+const SCAN_SAMPLES = 6;
+const READY_TICKS = 2;
 const REFINE_IDS = ['concerns', 'goal', 'budget'];
 
 function h(tag, props = {}, ...children) {
@@ -40,6 +42,12 @@ class AvSkinStudio extends HTMLElement {
   #landmarker = null;
   #detectTimer = 0;
   #liveIssues = [];
+  #readyTicks = 0;
+  #samples = [];
+  #scanning = false;
+  #easeTimer = 0;
+  #shown = 0;
+  #target = 0;
   #refs = {};
 
   get #activeQuestions() {
@@ -56,7 +64,8 @@ class AvSkinStudio extends HTMLElement {
 
     this.#state = this.#initialState();
     const start = new URLSearchParams(window.location.search).get('start');
-    if (MODES.includes(start)) this.#state.mode = start;
+    const startMode = MODES.includes(start) ? start : null;
+    if (startMode) this.#state.mode = startMode;
 
     const { signal } = this.#abort;
     window.addEventListener('pagehide', () => this.#releaseDevices(), { signal });
@@ -69,7 +78,13 @@ class AvSkinStudio extends HTMLElement {
       this.#renderFatal();
       return;
     }
+    if (startMode === 'quiz') {
+      this.#state.view = 'quiz';
+    } else if (startMode) {
+      this.#state.view = 'photo';
+    }
     this.#render();
+    if (startMode === 'camera') this.#startCamera();
   }
 
   disconnectedCallback() {
@@ -92,7 +107,6 @@ class AvSkinStudio extends HTMLElement {
     return {
       view: 'welcome',
       mode: 'camera',
-      consent: false,
       qIndex: 0,
       answers: { concerns: [] },
       photo: { status: 'idle', issues: [], message: '' },
@@ -174,9 +188,8 @@ class AvSkinStudio extends HTMLElement {
   /* ---------------------------------------------------------------- */
 
   #viewWelcome() {
-    const { consent } = this.#state;
     const options = [
-      { id: 'camera', label: 'Scan my face with camera', primary: true },
+      { id: 'camera', label: 'Start face scan', primary: true },
       { id: 'upload', label: 'Upload a photo', primary: false },
       { id: 'quiz', label: 'Answer questions instead', primary: false },
     ].filter((option) => this.#config.modes.includes(option.id));
@@ -184,7 +197,7 @@ class AvSkinStudio extends HTMLElement {
     const buttons = options.map((option) => {
       const button = h(
         'button',
-        { type: 'button', class: `av-skin__btn ${option.primary ? 'av-skin__btn--primary' : 'av-skin__btn--secondary'}`, 'data-mode': option.id, disabled: !consent },
+        { type: 'button', class: `av-skin__btn ${option.primary ? 'av-skin__btn--primary' : 'av-skin__btn--secondary'}`, 'data-mode': option.id },
         option.label
       );
       button.addEventListener('click', () => {
@@ -194,14 +207,9 @@ class AvSkinStudio extends HTMLElement {
         this.#state.view = option.id === 'quiz' ? 'quiz' : 'photo';
         this.#state.photo = { status: 'idle', issues: [], message: '' };
         this.#render();
+        if (option.id === 'camera') this.#startCamera();
       });
       return button;
-    });
-
-    const consentBox = h('input', { type: 'checkbox', id: 'av-skin-consent', checked: consent });
-    consentBox.addEventListener('change', () => {
-      this.#state.consent = consentBox.checked;
-      buttons.forEach((button) => (button.disabled = !consentBox.checked));
     });
 
     return h(
@@ -216,7 +224,6 @@ class AvSkinStudio extends HTMLElement {
         h('li', {}, 'The camera switches off as soon as you capture a photo or leave this step.'),
         h('li', {}, 'We do not estimate age, gender, ethnicity, identity or health conditions.')
       ),
-      h('div', { class: 'av-skin__consent' }, consentBox, h('label', { for: 'av-skin-consent' }, this.#config.text.consent)),
       h('div', { class: 'av-skin__actions' }, buttons),
       this.#disclaimer()
     );
@@ -250,13 +257,19 @@ class AvSkinStudio extends HTMLElement {
       this.#refs.video = h('video', { class: 'av-skin__video', playsinline: true, muted: true, autoplay: true, 'aria-label': 'Camera preview' });
       this.#refs.video.srcObject = this.#stream;
       this.#refs.hint = h('p', { class: 'av-skin__hint', role: 'status' }, 'Looking for your face…');
-      this.#refs.capture = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary', disabled: true }, 'Capture');
-      this.#refs.capture.addEventListener('click', () => this.#captureFromCamera());
+      this.#refs.percent = h('span', { class: 'av-skin__percent', 'aria-hidden': 'true' }, '0%');
+      this.#refs.wrap = h(
+        'div',
+        { class: 'av-skin__video-wrap' },
+        this.#refs.video,
+        h('span', { class: 'av-skin__scanline', 'aria-hidden': 'true' }),
+        this.#refs.percent
+      );
       body.append(
-        h('p', { class: 'av-skin__lede' }, 'Face the camera in even light, without filters or heavy makeup. Keep your head level.'),
-        h('div', { class: 'av-skin__video-wrap' }, this.#refs.video),
+        h('p', { class: 'av-skin__lede' }, 'Face the camera in even light, without filters or heavy makeup. The scan starts by itself.'),
+        this.#refs.wrap,
         this.#refs.hint,
-        h('div', { class: 'av-skin__actions' }, back, skip, this.#refs.capture)
+        h('div', { class: 'av-skin__actions' }, back, skip)
       );
       return body;
     }
@@ -278,10 +291,10 @@ class AvSkinStudio extends HTMLElement {
     }
 
     if (mode === 'camera') {
-      const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Turn on camera');
+      const start = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--primary' }, 'Start face scan');
       start.addEventListener('click', () => this.#startCamera());
       body.append(
-        h('p', { class: 'av-skin__lede' }, 'Your browser will ask for camera access. The video stays on this device and the camera switches off when you capture or leave.'),
+        h('p', { class: 'av-skin__lede' }, 'Your browser will ask for camera access. The video stays on this device and the camera switches off when the scan ends or you leave.'),
         h('div', { class: 'av-skin__actions' }, back, skip, start)
       );
     } else {
@@ -371,30 +384,69 @@ class AvSkinStudio extends HTMLElement {
   #detectLive() {
     const video = this.#refs.video;
     if (!video || !this.#landmarker || video.readyState < 2) return;
+    let result;
     try {
-      const result = this.#landmarker.detectForVideo(video, performance.now());
-      this.#liveIssues = this.#vision.assessGeometry(result);
+      result = this.#landmarker.detectForVideo(video, performance.now());
     } catch (error) {
       return;
     }
+    this.#liveIssues = this.#vision.assessGeometry(result);
     const ready = this.#liveIssues.length === 0;
-    if (this.#refs.capture) this.#refs.capture.disabled = !ready;
-    if (this.#refs.hint) {
-      this.#refs.hint.textContent = ready ? 'Looking good. Hold still and press Capture.' : this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
+    const hint = this.#refs.hint;
+
+    if (!this.#scanning) {
+      this.#readyTicks = ready ? this.#readyTicks + 1 : 0;
+      if (hint) hint.textContent = ready ? 'Hold still…' : this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
+      if (this.#readyTicks >= READY_TICKS) this.#beginScan();
+      return;
+    }
+
+    if (!ready) {
+      if (hint) hint.textContent = this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
+      return;
+    }
+    if (hint) hint.textContent = 'Scanning your skin… hold still.';
+    const canvas = this.#vision.toAnalysisCanvas(video, video.videoWidth, video.videoHeight);
+    const observations = this.#vision.analyzeCanvas(canvas, result);
+    this.#vision.discardCanvas(canvas);
+    if (observations.usable) {
+      this.#samples.push(observations);
+      this.#target = Math.min(100, Math.round((this.#samples.length / SCAN_SAMPLES) * 100));
     }
   }
 
-  #captureFromCamera() {
-    const video = this.#refs.video;
-    if (!video || !this.#landmarker) return;
-    const canvas = this.#vision.toAnalysisCanvas(video, video.videoWidth, video.videoHeight);
-    try {
-      const result = this.#landmarker.detectForVideo(canvas, performance.now());
-      this.#finishAnalysis(canvas, result);
-    } catch (error) {
-      this.#vision.discardCanvas(canvas);
-      this.#failPhoto(error);
+  #beginScan() {
+    this.#scanning = true;
+    this.#samples = [];
+    this.#shown = 0;
+    this.#target = 0;
+    this.#refs.wrap?.classList.add('av-skin__video-wrap--scanning');
+    window.clearInterval(this.#easeTimer);
+    this.#easeTimer = window.setInterval(() => this.#easeProgress(), 40);
+  }
+
+  #easeProgress() {
+    if (this.#shown < this.#target) this.#shown = Math.min(this.#target, this.#shown + 2);
+    if (this.#refs.percent) this.#refs.percent.textContent = `${this.#shown}%`;
+    this.#announceProgress();
+    if (this.#shown >= 100) this.#finishScan();
+  }
+
+  #announceProgress() {
+    if (this.#shown > 0 && this.#shown % 25 === 0) this.#announce(`Scanning ${this.#shown} percent`);
+  }
+
+  #finishScan() {
+    const observations = this.#vision.mergeObservations(this.#samples);
+    this.#releaseDevices();
+    if (!observations) {
+      this.#state.photo = { status: 'error', issues: [], message: 'The scan could not read your skin. Try again in even light.' };
+      this.#render();
+      return;
     }
+    this.#state.observations = observations;
+    this.#state.photo = { status: 'idle', issues: [], message: '' };
+    this.#startReport(false);
   }
 
   async #analyzeUpload(file) {
@@ -441,7 +493,11 @@ class AvSkinStudio extends HTMLElement {
 
   #releaseDevices() {
     window.clearInterval(this.#detectTimer);
+    window.clearInterval(this.#easeTimer);
     this.#detectTimer = 0;
+    this.#easeTimer = 0;
+    this.#scanning = false;
+    this.#readyTicks = 0;
     if (this.#stream) {
       this.#stream.getTracks().forEach((track) => track.stop());
       this.#stream = null;
@@ -521,10 +577,25 @@ class AvSkinStudio extends HTMLElement {
     this.#startReport();
   }
 
-  #startReport() {
+  #startReport(animate = true) {
+    if (!animate) {
+      this.#buildReport();
+      return;
+    }
     this.#state.view = 'loading';
+    this.#shown = 0;
     this.#render();
-    window.setTimeout(() => this.#buildReport(), 600);
+    window.clearInterval(this.#easeTimer);
+    this.#easeTimer = window.setInterval(() => {
+      this.#shown = Math.min(100, this.#shown + 4);
+      if (this.#refs.percent) this.#refs.percent.textContent = `${this.#shown}%`;
+      if (this.#refs.bar) this.#refs.bar.style.width = `${this.#shown}%`;
+      if (this.#shown >= 100) {
+        window.clearInterval(this.#easeTimer);
+        this.#easeTimer = 0;
+        this.#buildReport();
+      }
+    }, 40);
   }
 
   #retreat() {
@@ -538,11 +609,15 @@ class AvSkinStudio extends HTMLElement {
   }
 
   #viewLoading() {
+    this.#refs.percent = h('span', { class: 'av-skin__percent-text' }, '0%');
+    this.#refs.bar = h('span', { class: 'av-skin__bar-fill' });
     return h(
       'div',
       { class: 'av-skin__panel av-skin__panel--center' },
-      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Preparing your report'),
-      h('p', { class: 'av-skin__status', role: 'status' }, h('span', { class: 'av-skin__spinner', 'aria-hidden': 'true' }), 'Matching your answers with products in our store…')
+      h('h2', { class: 'av-skin__title', 'data-focus': '' }, 'Analyzing your skin'),
+      h('p', { class: 'av-skin__status', role: 'status' }, 'Matching what we found with products in our store…'),
+      h('div', { class: 'av-skin__bar', 'aria-hidden': 'true' }, this.#refs.bar),
+      this.#refs.percent
     );
   }
 
@@ -557,7 +632,7 @@ class AvSkinStudio extends HTMLElement {
       skinType: classification.skinType,
       baseType: classification.baseType,
       isSensitive: classification.isSensitive,
-      concerns: answers.concerns,
+      concerns: answers.concerns.length ? answers.concerns : observations?.concerns || [],
       goal: answers.goal,
       routine: answers.routine || '',
       budget: answers.budget || 'any',

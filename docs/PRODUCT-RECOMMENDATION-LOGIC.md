@@ -76,3 +76,7 @@ Each recommendation lists only reasons found on the product record, for example 
 ## Tagging convention (optional)
 
 Existing tags work. For finer control add: `skin:dry`, `skin:oily`, `skin:combination`, `skin:normal`, `skin:sensitive`, `Fragrance Free`, and ingredient tags such as `Niacinamide` or `Ceramides`.
+
+## Visible signs from the scan
+
+The scan samples six frames and reports a concern only when it appears in at least half of them. The signs are heuristics on the cheeks and forehead, not a medical detection, and the thresholds are not validated: possible breakouts (share of redder blocks), redness (cheek colour shift), darker spots (share of darker blocks), uneven tone (spread of brightness), excess shine, dry rough areas and visible texture. Up to four of these become the concerns used for product scoring unless the visitor answered the concerns question, which then takes priority. Detecting specific conditions such as acne type, wrinkles or pigmentation reliably needs a trained model or a paid skin analysis API, which this free build does not use.
