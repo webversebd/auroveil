@@ -80,3 +80,7 @@ Existing tags work. For finer control add: `skin:dry`, `skin:oily`, `skin:combin
 ## Visible signs from the scan
 
 The scan samples six frames and reports a concern only when it appears in at least half of them. The signs are heuristics on the cheeks and forehead, not a medical detection, and the thresholds are not validated: possible breakouts (share of redder blocks), redness (cheek colour shift), darker spots (share of darker blocks), uneven tone (spread of brightness), excess shine, dry rough areas and visible texture. Up to four of these become the concerns used for product scoring unless the visitor answered the concerns question, which then takes priority. Detecting specific conditions such as acne type, wrinkles or pigmentation reliably needs a trained model or a paid skin analysis API, which this free build does not use.
+
+## Improving accuracy
+
+The free in-browser measurements are heuristics. Open image classifiers for dry, normal and oily skin exist (for example a ViT model on Hugging Face reports about 65% accuracy on its own test set, against 33% by chance), but they are trained on small public datasets, are heavy to run in a phone browser and still make many mistakes. The most reliable free signal is the person's own report, so the report asks for a one-tap confirmation of the skin type. A paid, dermatologist-validated skin analysis API would need a server-side proxy to keep the key private and would send the photo to a third party, which changes the privacy promise on the page.

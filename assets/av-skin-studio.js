@@ -9,11 +9,11 @@
  * starts over, retakes the scan or leaves.
  */
 
-const DETECT_INTERVAL_MS = 250;
-const SAMPLE_EVERY_TICKS = 2;
-const SCAN_SAMPLES = 6;
-const READY_TICKS = 4;
-const COMPLETE_PAUSE_MS = 900;
+const DETECT_INTERVAL_MS = 200;
+const SCAN_SAMPLES = 5;
+const READY_TICKS = 2;
+const COMPLETE_PAUSE_MS = 500;
+const EASE_STEP = 3;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SIGN_LABELS = {
   oiliness: 'Oiliness',
@@ -31,7 +31,13 @@ const SIGN_HINTS = {
 };
 const LEVEL_LABELS = { 1: 'Mild', 2: 'Moderate', 3: 'Strong' };
 const REGION_LABELS = { forehead: 'Forehead', nose: 'Nose', leftCheek: 'Right cheek', rightCheek: 'Left cheek', chin: 'Chin' };
-const SCAN_STEPS = ['Mapping your face', 'Reading oil balance', 'Checking redness and dryness', 'Looking for spots and marks'];
+const TYPE_ANSWERS = {
+  Oily: { feel: 'oily', daytime: 'shiny_all' },
+  Combination: { feel: 'mixed', daytime: 'shiny_tzone' },
+  Dry: { feel: 'tight', daytime: 'dull_flaky' },
+  Normal: { feel: 'comfortable', daytime: 'even' },
+};
+const BAND_LEVEL = { lower: 0, smoother: 0, typical: 1, higher: 2, rougher: 2 };
 const REFINE_IDS = ['concerns', 'goal', 'budget'];
 
 function h(tag, props = {}, ...children) {
@@ -266,14 +272,12 @@ class AvSkinStudio extends HTMLElement {
         { class: 'av-skin__video-wrap' },
         this.#refs.video,
         this.#refs.overlay,
+        this.#refs.hint,
         this.#refs.percent
       );
-      this.#refs.steps = h('ul', { class: 'av-skin__scan-steps' }, SCAN_STEPS.map((label) => h('li', {}, label)));
       body.append(
-        h('p', { class: 'av-skin__lede' }, 'Face the camera in even light, without filters or heavy makeup. The scan starts by itself.'),
         this.#refs.wrap,
-        this.#refs.hint,
-        this.#refs.steps,
+        h('p', { class: 'av-skin__muted av-skin__scan-note' }, 'Face the camera in even light, without filters or heavy makeup. The scan starts by itself.'),
         h('div', { class: 'av-skin__actions' }, back)
       );
       return body;
@@ -387,7 +391,7 @@ class AvSkinStudio extends HTMLElement {
 
     if (!this.#scanning) {
       this.#readyTicks = ready ? this.#readyTicks + 1 : 0;
-      if (hint) hint.textContent = ready ? 'Hold still…' : this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
+      if (hint) hint.textContent = ready ? 'Hold still' : this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
       if (this.#readyTicks >= READY_TICKS) this.#beginScan();
       return;
     }
@@ -396,8 +400,7 @@ class AvSkinStudio extends HTMLElement {
       if (hint) hint.textContent = this.#vision.ISSUE_MESSAGES[this.#liveIssues[0]];
       return;
     }
-    if (hint) hint.textContent = 'Scanning your skin… hold still.';
-    if (this.#tick % SAMPLE_EVERY_TICKS !== 0) return;
+    if (hint) hint.textContent = 'Scanning, hold still';
     const canvas = this.#vision.toAnalysisCanvas(video, video.videoWidth, video.videoHeight);
     const observations = this.#vision.analyzeCanvas(canvas, result);
     if (observations.usable) {
@@ -444,13 +447,8 @@ class AvSkinStudio extends HTMLElement {
   }
 
   #easeProgress() {
-    if (this.#shown < this.#target) this.#shown = Math.min(this.#target, this.#shown + 2);
+    if (this.#shown < this.#target) this.#shown = Math.min(this.#target, this.#shown + EASE_STEP);
     if (this.#refs.percent) this.#refs.percent.textContent = `${this.#shown}%`;
-    this.#refs.steps?.querySelectorAll('li').forEach((item, index) => {
-      const threshold = (index / SCAN_STEPS.length) * 100;
-      item.classList.toggle('is-done', this.#shown >= threshold + 100 / SCAN_STEPS.length - 1);
-      item.classList.toggle('is-active', this.#shown >= threshold && this.#shown < threshold + 100 / SCAN_STEPS.length - 1);
-    });
     this.#announceProgress();
     if (this.#shown >= 100) {
       window.clearInterval(this.#easeTimer);
@@ -645,12 +643,11 @@ class AvSkinStudio extends HTMLElement {
     const { classification, profile, recommendation, tips } = this.#state.report;
     const { routine, ingredients, picks, stepsWithoutProducts, total } = recommendation;
     const engine = this.#engine;
-    const observationLines = this.#state.observations ? this.#vision.describeObservations(this.#state.observations) : [];
 
     const root = h('div', { class: 'av-skin__report' });
 
     let refineBlock = null;
-    if (classification.photoOnly && !this.#state.refined) {
+    if (!this.#state.refined) {
       const refine = h('button', { type: 'button', class: 'av-skin__btn av-skin__btn--secondary av-skin__btn--small' }, 'Refine my result');
       refine.addEventListener('click', () => {
         this.#state.qIndex = 0;
@@ -670,9 +667,8 @@ class AvSkinStudio extends HTMLElement {
         classification.isSensitive ? h('p', { class: 'av-skin__lede' }, `Leaning ${classification.baseType.toLowerCase()} underneath, with sensitivity.`) : null,
         h('p', { class: 'av-skin__confidence' }, h('strong', {}, 'Confidence: '), `${classification.confidence}. `, 'This is a label based on how consistent your answers are, not a measured score.'),
         h('ul', { class: 'av-skin__list' }, classification.reasons.map((reason) => h('li', {}, reason))),
-        observationLines.length
-          ? h('div', { class: 'av-skin__observations' }, h('h3', {}, 'Photo observations (experimental)'), h('ul', { class: 'av-skin__list' }, observationLines.map((line) => h('li', {}, line))))
-          : null,
+        this.#signalTiles(),
+        this.#typeConfirm(classification),
         refineBlock,
         h('details', { class: 'av-skin__details' }, h('summary', {}, 'Limitations of this estimate'), h('ul', { class: 'av-skin__list' }, classification.limitations.map((line) => h('li', {}, line))))
       ),
@@ -704,6 +700,48 @@ class AvSkinStudio extends HTMLElement {
       this.#reportActions()
     );
     return root;
+  }
+
+  #signalTiles() {
+    const observations = this.#state.observations;
+    if (!observations) return null;
+    const tile = (label, value, level) =>
+      h(
+        'div',
+        { class: 'av-skin__tile' },
+        h('span', { class: 'av-skin__tile-label' }, label),
+        h('strong', {}, value),
+        h('span', { class: `av-skin__meter av-skin__meter--l${level}`, 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}))
+      );
+    const oil = Math.max(BAND_LEVEL[observations.tZoneShine], BAND_LEVEL[observations.cheekShine]);
+    const texture = BAND_LEVEL[observations.texture];
+    const redLevel = observations.redness === 'higher' ? 2 : 0;
+    return h(
+      'div',
+      { class: 'av-skin__tiles' },
+      tile('Shine / oil', ['Low', 'Medium', 'High'][oil], oil),
+      tile('Texture', ['Smooth', 'Even', 'Rough'][texture], texture),
+      tile('Redness', ['Low', 'Some', 'Noticeable'][redLevel], redLevel)
+    );
+  }
+
+  #typeConfirm(classification) {
+    const chosen = Object.entries(TYPE_ANSWERS).find(([, answers]) => answers.feel === this.#state.answers.feel)?.[0];
+    const chips = Object.keys(TYPE_ANSWERS).map((type) => {
+      const chip = h('button', { type: 'button', class: `av-skin__pick${chosen === type ? ' is-selected' : ''}`, 'aria-pressed': String(chosen === type) }, type);
+      chip.addEventListener('click', () => {
+        if (chosen === type) return;
+        Object.assign(this.#state.answers, TYPE_ANSWERS[type]);
+        this.#buildReport();
+      });
+      return chip;
+    });
+    return h(
+      'div',
+      { class: 'av-skin__confirm' },
+      h('p', {}, chosen ? 'You confirmed your skin type. Tap another to change it.' : `Does ${classification.skinType.toLowerCase()} match how your skin feels? Tap your type to make the result more accurate.`),
+      h('div', { class: 'av-skin__picks' }, chips)
+    );
   }
 
   #faceMap(classification) {

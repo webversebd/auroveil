@@ -48,6 +48,8 @@ Needs `popover` for the floating menu (modern browsers; older browsers get a pla
 
 ## Scan animation and face map
 
-While the camera is on, `drawScanOverlay` in `av-skin-vision.js` draws a dimmed backdrop with a face-shaped window, corner brackets, a landmark mesh (MediaPipe face tesselation) revealed by a sweeping light band, and pulsing probes on the forehead, nose, cheeks and chin. A step list under the video ticks off as the percentage rises.
+The scan takes about two seconds: the scan starts after the face is held for about 0.4 seconds, five frames are sampled and merged. While the camera is on, `drawScanOverlay` in `av-skin-vision.js` draws a dimmed backdrop with a face-shaped window, a progress ring that fills around the face outline and one soft light band. A large percentage is shown at the bottom of the preview.
 
-The report shows "Where we noticed signs on your face": the scanned frame with T-zone and U-zone outlines, soft coloured heat areas for oiliness, redness and dryness, rings for possible breakouts and darker spots, and numbered pins. A numbered findings list names the area, the sign, a mild/moderate/strong level and a short explanation. Markers are kept only when they appear in at least half of the six sampled frames. Product cards show the brand (vendor) name from the catalogue.
+The report opens with the skin type, three signal tiles (shine, texture, redness) and a one-tap row where the visitor can confirm or change the skin type (Oily, Combination, Dry, Normal). A tap sets the washing and daytime answers, which makes the result much more reliable than the photo alone, and rebuilds the products.
+
+Below that is "Where we noticed signs on your face": the scanned frame with T-zone and U-zone outlines, soft coloured heat areas for oiliness, redness and dryness, rings for possible breakouts and darker spots, and numbered pins with a findings list (area, sign, mild/moderate/strong). Markers are kept only when they appear in at least half of the sampled frames. Product cards show the brand (vendor) name from the catalogue.
