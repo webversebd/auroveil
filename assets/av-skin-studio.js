@@ -10,9 +10,18 @@
 
 const MODES = ['camera', 'upload', 'quiz'];
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const DETECT_INTERVAL_MS = 500;
+const DETECT_INTERVAL_MS = 250;
+const SAMPLE_EVERY_TICKS = 2;
 const SCAN_SAMPLES = 6;
-const READY_TICKS = 2;
+const READY_TICKS = 4;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SIGN_LABELS = {
+  oiliness: 'Oiliness',
+  redness: 'Redness',
+  dryness: 'Dryness',
+  acne: 'Possible breakout',
+  dark_spots: 'Darker spot',
+};
 const REFINE_IDS = ['concerns', 'goal', 'budget'];
 
 function h(tag, props = {}, ...children) {
@@ -43,6 +52,10 @@ class AvSkinStudio extends HTMLElement {
   #detectTimer = 0;
   #liveIssues = [];
   #readyTicks = 0;
+  #tick = 0;
+  #landmarks = null;
+  #snapshot = null;
+  #overlayFrame = 0;
   #samples = [];
   #scanning = false;
   #easeTimer = 0;
@@ -68,7 +81,10 @@ class AvSkinStudio extends HTMLElement {
     if (startMode) this.#state.mode = startMode;
 
     const { signal } = this.#abort;
-    window.addEventListener('pagehide', () => this.#releaseDevices(), { signal });
+    window.addEventListener('pagehide', () => {
+      this.#releaseDevices();
+      this.#discardSnapshot();
+    }, { signal });
     document.addEventListener('visibilitychange', () => document.hidden && this.#handleHidden(), { signal });
 
     try {
@@ -90,6 +106,7 @@ class AvSkinStudio extends HTMLElement {
   disconnectedCallback() {
     this.#abort.abort();
     this.#releaseDevices();
+    this.#discardSnapshot();
   }
 
   /** Combines blocks that use the same step and removes duplicate products. */
@@ -258,11 +275,12 @@ class AvSkinStudio extends HTMLElement {
       this.#refs.video.srcObject = this.#stream;
       this.#refs.hint = h('p', { class: 'av-skin__hint', role: 'status' }, 'Looking for your face…');
       this.#refs.percent = h('span', { class: 'av-skin__percent', 'aria-hidden': 'true' }, '0%');
+      this.#refs.overlay = h('canvas', { class: 'av-skin__overlay', 'aria-hidden': 'true' });
       this.#refs.wrap = h(
         'div',
         { class: 'av-skin__video-wrap' },
         this.#refs.video,
-        h('span', { class: 'av-skin__scanline', 'aria-hidden': 'true' }),
+        this.#refs.overlay,
         this.#refs.percent
       );
       body.append(
@@ -310,6 +328,7 @@ class AvSkinStudio extends HTMLElement {
   }
 
   #continueWithoutPhoto() {
+    this.#discardSnapshot();
     this.#state.mode = 'quiz';
     this.#state.observations = null;
     this.#state.view = 'quiz';
@@ -319,6 +338,7 @@ class AvSkinStudio extends HTMLElement {
 
   #resetPhoto() {
     this.#releaseDevices();
+    this.#discardSnapshot();
     this.#state.photo = { status: 'idle', issues: [], message: '' };
     this.#state.observations = null;
     this.#render();
@@ -375,6 +395,7 @@ class AvSkinStudio extends HTMLElement {
       this.#state.photo = { status: 'live', issues: [], message: '' };
       this.#render();
       await this.#refs.video.play().catch(() => {});
+      this.#overlayFrame = window.requestAnimationFrame(() => this.#drawOverlay());
       this.#detectTimer = window.setInterval(() => this.#detectLive(), DETECT_INTERVAL_MS);
     } catch (error) {
       this.#failPhoto(error);
@@ -390,7 +411,9 @@ class AvSkinStudio extends HTMLElement {
     } catch (error) {
       return;
     }
+    this.#landmarks = result.faceLandmarks?.length === 1 ? result.faceLandmarks[0] : null;
     this.#liveIssues = this.#vision.assessGeometry(result);
+    this.#tick += 1;
     const ready = this.#liveIssues.length === 0;
     const hint = this.#refs.hint;
 
@@ -406,17 +429,44 @@ class AvSkinStudio extends HTMLElement {
       return;
     }
     if (hint) hint.textContent = 'Scanning your skin… hold still.';
+    if (this.#tick % SAMPLE_EVERY_TICKS !== 0) return;
     const canvas = this.#vision.toAnalysisCanvas(video, video.videoWidth, video.videoHeight);
     const observations = this.#vision.analyzeCanvas(canvas, result);
-    this.#vision.discardCanvas(canvas);
     if (observations.usable) {
       this.#samples.push(observations);
+      this.#keepSnapshot(canvas);
       this.#target = Math.min(100, Math.round((this.#samples.length / SCAN_SAMPLES) * 100));
+    } else {
+      this.#vision.discardCanvas(canvas);
     }
+  }
+
+  #keepSnapshot(canvas) {
+    this.#discardSnapshot();
+    this.#snapshot = canvas;
+  }
+
+  #discardSnapshot() {
+    if (this.#snapshot) this.#vision.discardCanvas(this.#snapshot);
+    this.#snapshot = null;
+  }
+
+  #drawOverlay() {
+    const canvas = this.#refs.overlay;
+    const video = this.#refs.video;
+    if (!canvas || !video || !this.#stream) return;
+    this.#vision.drawScanOverlay(
+      canvas,
+      this.#landmarks,
+      { width: video.videoWidth || 1, height: video.videoHeight || 1 },
+      { progress: this.#shown / 100, time: performance.now(), scanning: this.#scanning }
+    );
+    this.#overlayFrame = window.requestAnimationFrame(() => this.#drawOverlay());
   }
 
   #beginScan() {
     this.#scanning = true;
+    this.#discardSnapshot();
     this.#samples = [];
     this.#shown = 0;
     this.#target = 0;
@@ -478,12 +528,13 @@ class AvSkinStudio extends HTMLElement {
 
   #finishAnalysis(canvas, result) {
     const observations = this.#vision.analyzeCanvas(canvas, result);
-    this.#vision.discardCanvas(canvas);
     this.#releaseDevices();
     if (!observations.usable) {
+      this.#vision.discardCanvas(canvas);
       this.#state.photo = { status: 'error', issues: observations.issues, message: 'This photo is not clear enough for the experimental scan.' };
     } else {
       this.#state.observations = observations;
+      this.#keepSnapshot(canvas);
       this.#state.photo = { status: 'idle', issues: [], message: '' };
       this.#startReport();
       return;
@@ -494,10 +545,13 @@ class AvSkinStudio extends HTMLElement {
   #releaseDevices() {
     window.clearInterval(this.#detectTimer);
     window.clearInterval(this.#easeTimer);
+    window.cancelAnimationFrame(this.#overlayFrame);
     this.#detectTimer = 0;
     this.#easeTimer = 0;
     this.#scanning = false;
     this.#readyTicks = 0;
+    this.#tick = 0;
+    this.#landmarks = null;
     if (this.#stream) {
       this.#stream.getTracks().forEach((track) => track.stop());
       this.#stream = null;
@@ -674,6 +728,7 @@ class AvSkinStudio extends HTMLElement {
     }
 
     root.append(
+      this.#faceMap(classification),
       h(
         'section',
         { class: 'av-skin__card av-skin__card--hero' },
@@ -716,6 +771,66 @@ class AvSkinStudio extends HTMLElement {
       this.#reportActions()
     );
     return root;
+  }
+
+  #faceMap(classification) {
+    const observations = this.#state.observations;
+    if (!this.#snapshot || !observations?.regions) return null;
+    const { regions, markers = [] } = observations;
+
+    const zone = (name, dashed) => {
+      const region = regions[name];
+      if (!region) return null;
+      const rect = document.createElementNS(SVG_NS, 'rect');
+      const radius = Math.min(region.w, region.h) / 2;
+      rect.setAttribute('x', region.x);
+      rect.setAttribute('y', region.y);
+      rect.setAttribute('width', region.w);
+      rect.setAttribute('height', region.h);
+      rect.setAttribute('rx', radius);
+      rect.setAttribute('class', dashed ? 'av-skin__zone av-skin__zone--t' : 'av-skin__zone');
+      return rect;
+    };
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 1 1');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('class', 'av-skin__zones');
+    svg.setAttribute('aria-hidden', 'true');
+    ['forehead', 'nose'].forEach((name) => svg.append(zone(name, true) || ''));
+    ['leftCheek', 'rightCheek', 'chin'].forEach((name) => svg.append(zone(name, false) || ''));
+
+    const image = this.#vision.cloneCanvas(this.#snapshot);
+    image.setAttribute('class', 'av-skin__facemap-img');
+    image.setAttribute('role', 'img');
+    image.setAttribute('aria-label', 'Your photo with the areas the scan marked');
+
+    const dots = markers.map((marker, index) =>
+      h('span', {
+        class: `av-skin__marker av-skin__marker--${marker.type}`,
+        style: `left:${(marker.x * 100).toFixed(1)}%;top:${(marker.y * 100).toFixed(1)}%;animation-delay:${index * 120}ms`,
+        'aria-hidden': 'true',
+      })
+    );
+
+    const types = [...new Set(markers.map((marker) => marker.type))];
+    const legend = types.length
+      ? types.map((type) => h('li', { class: 'av-skin__legend-item' }, h('span', { class: `av-skin__swatch av-skin__swatch--${type}`, 'aria-hidden': 'true' }), SIGN_LABELS[type]))
+      : [h('li', { class: 'av-skin__legend-item' }, 'No clear signs were marked.')];
+
+    return h(
+      'section',
+      { class: 'av-skin__card av-skin__facemap' },
+      h('h3', { class: 'av-skin__heading' }, 'Your face map'),
+      h('div', { class: 'av-skin__facemap-stage' }, image, svg, dots, h('p', { class: 'av-skin__facemap-type' }, h('span', {}, 'Your skin type'), classification.skinType)),
+      h(
+        'ul',
+        { class: 'av-skin__legend-list' },
+        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--tzone', 'aria-hidden': 'true' }), 'T-zone'),
+        h('li', { class: 'av-skin__legend-item' }, h('span', { class: 'av-skin__swatch av-skin__swatch--uzone', 'aria-hidden': 'true' }), 'U-zone'),
+        legend
+      ),
+      h('p', { class: 'av-skin__muted' }, 'Experimental. Markers show where the scan noticed a sign, not a diagnosis. Your photo stays on this page only and is deleted when you start over, retake or leave.')
+    );
   }
 
   #routineSection(routine, picks) {
@@ -846,6 +961,7 @@ class AvSkinStudio extends HTMLElement {
         'div',
         { class: 'av-skin__product-body' },
         h('p', { class: 'av-skin__tag' }, `${this.#engine.STEP_LABELS[step]} · ${pick.rank === 'best' ? 'Best match' : 'Also consider'}`),
+        product.vendor ? h('p', { class: 'av-skin__brand' }, product.vendor) : null,
         h('h4', { class: 'av-skin__product-title' }, h('a', { href: product.url }, product.title)),
         h('p', { class: 'av-skin__prices' }, price, ' ', compare),
         h('p', { class: 'av-skin__why' }, h('strong', {}, 'Why this: '), pick.explanation),
@@ -876,6 +992,7 @@ class AvSkinStudio extends HTMLElement {
 
   #reset(announce) {
     this.#releaseDevices();
+    this.#discardSnapshot();
     this.#state = this.#initialState();
     this.#render();
     if (announce) this.#announce('All of your data on this page has been deleted.');

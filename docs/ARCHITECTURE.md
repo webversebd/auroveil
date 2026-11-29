@@ -45,3 +45,7 @@ Add to cart posts to `/cart/add.js` with the section ids of any `cart-items-comp
 ## Browser support
 
 Needs `popover` for the floating menu (modern browsers; older browsers get a plain link), custom elements, ES modules, `:has()` for styling, and `getUserMedia` over HTTPS for the camera.
+
+## Scan animation and face map
+
+While the camera is on, `drawScanOverlay` in `av-skin-vision.js` draws a face outline, landmark dots, T-zone (dashed) and U-zone outlines and a sweeping scan band on a canvas above the video, in the same cover-fit space. The report shows a face map: the scanned frame with the zone outlines and pulsing markers (oiliness, redness, dryness, possible breakout, darker spot) placed from the per-region measurements. Markers are kept only when they appear in at least half of the six sampled frames. Product cards show the brand (vendor) name from the catalogue.

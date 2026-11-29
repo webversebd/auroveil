@@ -35,3 +35,5 @@ The build environment cannot reach the MediaPipe CDN, has no camera and no real 
 
 * Face region positions use landmark-based boxes, and thresholds for shine, texture and redness are heuristic. Expect uneven results across cameras and lighting. This is why the weight is kept so low.
 * The real catalogue has few products for some steps (serum 3, face mask 1, sunscreen 4, toner 0), so alternatives per step are limited.
+
+Latest run: engine 35, UI 30, upload flow 14, camera scan flow 8 (auto start, percentage, face map markers, brand on cards), vision 11. The overlay drawing and real landmark positions were not checked in a real browser.

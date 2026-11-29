@@ -42,6 +42,105 @@ export async function loadLandmarker({ bundleUrl, wasmUrl, modelUrl, mode }) {
   }
 }
 
+const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+
+/** Copies a canvas so the report can show the scanned photo. */
+export function cloneCanvas(source) {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  canvas.getContext('2d')?.drawImage(source, 0, 0);
+  return canvas;
+}
+
+/**
+ * Draws the live scan effect over the camera preview: face outline, landmark
+ * dots, T-zone and U-zone outlines and a sweeping scan band. The overlay is
+ * drawn in the same cover-fit space as the video element.
+ */
+export function drawScanOverlay(canvas, landmarks, frame, { progress, time, scanning }) {
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  const ratio = window.devicePixelRatio || 1;
+  const width = Math.round(canvas.clientWidth * ratio);
+  const height = Math.round(canvas.clientHeight * ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.clearRect(0, 0, width, height);
+  if (!landmarks) return;
+
+  const scale = Math.max(width / frame.width, height / frame.height);
+  const offsetX = (width - frame.width * scale) / 2;
+  const offsetY = (height - frame.height * scale) / 2;
+  const point = (p) => ({ x: p.x * frame.width * scale + offsetX, y: p.y * frame.height * scale + offsetY });
+  const accent = scanning ? '#7ef2d4' : '#ffffff';
+
+  context.save();
+  context.lineJoin = 'round';
+  context.lineWidth = 2 * ratio;
+  context.strokeStyle = accent;
+  context.shadowColor = accent;
+  context.shadowBlur = 12 * ratio;
+  context.beginPath();
+  FACE_OVAL.forEach((index, order) => {
+    const { x, y } = point(landmarks[index]);
+    if (order === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  });
+  context.closePath();
+  context.stroke();
+  context.restore();
+
+  const pulse = 0.55 + 0.35 * Math.sin(time / 260);
+  context.fillStyle = `rgba(126, 242, 212, ${scanning ? pulse : 0.35})`;
+  for (let index = 0; index < landmarks.length; index += 5) {
+    const { x, y } = point(landmarks[index]);
+    context.beginPath();
+    context.arc(x, y, 1.6 * ratio, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  if (!scanning) return;
+
+  const boxes = regionBoxes(landmarks, frame.width, frame.height);
+  const outline = (rect, dashed) => {
+    if (!rect) return;
+    const a = point({ x: rect.x0 / frame.width, y: rect.y0 / frame.height });
+    const b = point({ x: rect.x1 / frame.width, y: rect.y1 / frame.height });
+    context.save();
+    context.setLineDash(dashed ? [6 * ratio, 5 * ratio] : []);
+    context.lineWidth = 1.5 * ratio;
+    context.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    context.beginPath();
+    context.roundRect(a.x, a.y, b.x - a.x, b.y - a.y, Math.min(b.x - a.x, b.y - a.y) / 2);
+    context.stroke();
+    context.restore();
+  };
+  [boxes.forehead, boxes.nose].forEach((rect) => outline(rect, true));
+  [boxes.leftCheek, boxes.rightCheek, boxes.chin].forEach((rect) => outline(rect, false));
+
+  const top = point(landmarks[10]).y;
+  const bottom = point(landmarks[152]).y;
+  const sweep = top + (bottom - top) * ((progress * 2.4 + time / 2600) % 1);
+  const gradient = context.createLinearGradient(0, sweep - 36 * ratio, 0, sweep + 2 * ratio);
+  gradient.addColorStop(0, 'rgba(126, 242, 212, 0)');
+  gradient.addColorStop(1, 'rgba(126, 242, 212, 0.55)');
+  context.save();
+  context.beginPath();
+  FACE_OVAL.forEach((index, order) => {
+    const { x, y } = point(landmarks[index]);
+    if (order === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  });
+  context.closePath();
+  context.clip();
+  context.fillStyle = gradient;
+  context.fillRect(0, sweep - 36 * ratio, width, 38 * ratio);
+  context.restore();
+}
+
 /** Geometry-only checks used for live guidance while the camera is on. */
 export function assessGeometry(result) {
   const faces = result?.faceLandmarks || [];
@@ -156,6 +255,7 @@ function blockProfile(image, rect, size = 6) {
   const { data, width } = image;
   const lumas = [];
   const reds = [];
+  const centers = [];
   for (let y = rect.y0; y + size <= rect.y1; y += size) {
     for (let x = rect.x0; x + size <= rect.x1; x += size) {
       let luma = 0;
@@ -171,16 +271,21 @@ function blockProfile(image, rect, size = 6) {
       }
       lumas.push(luma / (size * size));
       reds.push(red / Math.max(total, 1));
+      centers.push({ x: x + size / 2, y: y + size / 2 });
     }
   }
   if (lumas.length < 6) return null;
   const meanLuma = average(lumas);
   const meanRed = average(reds);
   const spread = Math.sqrt(average(lumas.map((value) => (value - meanLuma) ** 2)));
+  const darkest = lumas.indexOf(Math.min(...lumas));
+  const reddest = reds.indexOf(Math.max(...reds));
   return {
     unevenness: spread / Math.max(meanLuma, 1),
     darkShare: lumas.filter((value) => value < meanLuma * 0.82).length / lumas.length,
     redShare: reds.filter((value) => value > meanRed + 0.025).length / reds.length,
+    darkAt: centers[darkest],
+    redAt: centers[reddest],
   };
 }
 
@@ -192,6 +297,26 @@ function band(value, low, high, labels) {
   if (value < low) return labels[0];
   if (value < high) return labels[1];
   return labels[2];
+}
+
+/** Pixel boxes for the forehead, nose, cheeks and chin of one face. */
+export function regionBoxes(lm, width, height) {
+  const faceW = Math.abs(lm[454].x - lm[234].x) * width;
+  const faceH = Math.abs(lm[152].y - lm[10].y) * height;
+  const box = (cx, cy, halfW, halfH) =>
+    clampRect({ x0: cx - halfW, y0: cy - halfH, x1: cx + halfW, y1: cy + halfH }, width, height);
+  return {
+    forehead: box(
+      ((lm[107].x + lm[336].x) / 2) * width,
+      (lm[10].y * height + Math.min(lm[107].y, lm[336].y) * height) / 2,
+      0.18 * faceW,
+      Math.max((Math.min(lm[107].y, lm[336].y) * height - lm[10].y * height) / 2 - 0.02 * faceH, 4)
+    ),
+    nose: box(lm[4].x * width, ((lm[168].y + lm[4].y) / 2) * height, 0.06 * faceW, ((lm[4].y - lm[168].y) / 2) * height),
+    leftCheek: box(lm[50].x * width, lm[50].y * height, 0.09 * faceW, 0.07 * faceH),
+    rightCheek: box(lm[280].x * width, lm[280].y * height, 0.09 * faceW, 0.07 * faceH),
+    chin: box(lm[152].x * width, lm[152].y * height - 0.07 * faceH, 0.1 * faceW, 0.04 * faceH),
+  };
 }
 
 /**
@@ -207,8 +332,6 @@ export function analyzeCanvas(canvas, landmarkerResult) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const image = context.getImageData(0, 0, width, height);
 
-  const faceW = Math.abs(lm[454].x - lm[234].x) * width;
-  const faceH = Math.abs(lm[152].y - lm[10].y) * height;
   const faceRect = clampRect(
     { x0: lm[234].x * width, y0: lm[10].y * height, x1: lm[454].x * width, y1: lm[152].y * height },
     width,
@@ -222,20 +345,7 @@ export function analyzeCanvas(canvas, landmarkerResult) {
   if (laplacianVariance(image, faceRect) < 25) issues.push('blurry');
   if (issues.length > 0) return { issues, usable: false };
 
-  const box = (cx, cy, halfW, halfH) =>
-    clampRect({ x0: cx - halfW, y0: cy - halfH, x1: cx + halfW, y1: cy + halfH }, width, height);
-
-  const regions = {
-    forehead: box(
-      ((lm[107].x + lm[336].x) / 2) * width,
-      (lm[10].y * height + Math.min(lm[107].y, lm[336].y) * height) / 2,
-      0.18 * faceW,
-      Math.max((Math.min(lm[107].y, lm[336].y) * height - lm[10].y * height) / 2 - 0.02 * faceH, 4)
-    ),
-    nose: box(lm[4].x * width, ((lm[168].y + lm[4].y) / 2) * height, 0.06 * faceW, ((lm[4].y - lm[168].y) / 2) * height),
-    leftCheek: box(lm[50].x * width, lm[50].y * height, 0.09 * faceW, 0.07 * faceH),
-    rightCheek: box(lm[280].x * width, lm[280].y * height, 0.09 * faceW, 0.07 * faceH),
-  };
+  const regions = regionBoxes(lm, width, height);
 
   const stats = Object.fromEntries(
     Object.entries(regions)
@@ -256,6 +366,12 @@ export function analyzeCanvas(canvas, landmarkerResult) {
   const observations = {
     issues: [],
     usable: true,
+    markers: detectMarkers(image, regions, stats, face, width, height),
+    regions: Object.fromEntries(
+      Object.entries(regions)
+        .filter(([, rect]) => rect)
+        .map(([name, rect]) => [name, { x: rect.x0 / width, y: rect.y0 / height, w: (rect.x1 - rect.x0) / width, h: (rect.y1 - rect.y0) / height }])
+    ),
     tZoneShine: band(average(tZone.map((item) => item.shine)), 0.02, 0.08, ['lower', 'typical', 'higher']),
     cheekShine: band(average(cheeks.map((item) => item.shine)), 0.02, 0.08, ['lower', 'typical', 'higher']),
     texture: band(average(cheeks.map((item) => item.texture)), 0.035, 0.07, ['smoother', 'typical', 'rougher']),
@@ -266,6 +382,27 @@ export function analyzeCanvas(canvas, landmarkerResult) {
   };
   observations.concerns = detectConcerns(observations);
   return observations;
+}
+
+/**
+ * Finds where on the face each sign shows up. Positions are fractions of the
+ * photo so the report can draw them at any size.
+ */
+function detectMarkers(image, regions, stats, face, width, height) {
+  const markers = [];
+  const add = (region, type, point) => markers.push({ region, type, x: point.x / width, y: point.y / height });
+  Object.entries(regions).forEach(([name, rect]) => {
+    const item = stats[name];
+    if (!rect || !item) return;
+    const center = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
+    const profile = blockProfile(image, rect);
+    if (item.shine > 0.08) add(name, 'oiliness', center);
+    if (item.chroma - face.chroma > 0.015) add(name, 'redness', center);
+    if (item.shine < 0.02 && item.texture > 0.07) add(name, 'dryness', center);
+    if (profile?.redShare > 0.1) add(name, 'acne', profile.redAt);
+    if (profile?.darkShare > 0.12) add(name, 'dark_spots', profile.darkAt);
+  });
+  return markers.slice(0, 10);
 }
 
 /** Maps observations to concern ids used by the recommendation engine. */
@@ -294,11 +431,16 @@ export function mergeObservations(list) {
   };
   const counts = {};
   list.forEach((item) => item.concerns.forEach((id) => (counts[id] = (counts[id] || 0) + 1)));
-  const concerns = Object.entries(counts)
-    .filter(([, count]) => count >= list.length / 2)
-    .sort((a, b) => b[1] - a[1])
-    .map(([id]) => id)
-    .slice(0, 4);
+  const keyOf = (marker) => `${marker.region}:${marker.type}`;
+  const markerCounts = {};
+  list.forEach((item) => item.markers.forEach((marker) => (markerCounts[keyOf(marker)] = (markerCounts[keyOf(marker)] || 0) + 1)));
+  const latest = list[list.length - 1];
+  const markers = latest.markers.filter((marker) => markerCounts[keyOf(marker)] >= list.length / 2);
+  const markerTypes = [...new Set(markers.map((marker) => marker.type))];
+  const globalTypes = Object.entries(counts)
+    .filter(([id, count]) => count >= list.length / 2 && ['uneven_tone', 'pores'].includes(id))
+    .map(([id]) => id);
+  const concerns = [...markerTypes, ...globalTypes].slice(0, 4);
   return {
     issues: [],
     usable: true,
@@ -309,6 +451,8 @@ export function mergeObservations(list) {
     unevenness: average(list.map((item) => item.unevenness)),
     darkShare: average(list.map((item) => item.darkShare)),
     redShare: average(list.map((item) => item.redShare)),
+    markers,
+    regions: latest.regions,
     concerns,
   };
 }

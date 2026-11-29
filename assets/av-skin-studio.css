@@ -357,6 +357,7 @@
 }
 
 .av-skin__video-wrap {
+  position: relative;
   overflow: hidden;
   aspect-ratio: 1;
   max-width: 420px;
@@ -644,10 +645,6 @@
   line-height: 1.5;
 }
 
-.av-skin__video-wrap {
-  position: relative;
-}
-
 .av-skin__percent {
   position: absolute;
   inset-inline: 0;
@@ -663,33 +660,8 @@
   opacity: 0;
 }
 
-.av-skin__scanline {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 3px;
-  background: var(--av-accent, #fff);
-  box-shadow: 0 0 14px 4px var(--av-accent, #fff);
-  opacity: 0;
-}
-
 .av-skin__video-wrap--scanning .av-skin__percent {
   opacity: 1;
-}
-
-.av-skin__video-wrap--scanning .av-skin__scanline {
-  opacity: 1;
-  animation: av-skin-scan 2.4s ease-in-out infinite alternate;
-}
-
-@keyframes av-skin-scan {
-  from {
-    top: 0;
-  }
-
-  to {
-    top: calc(100% - 3px);
-  }
 }
 
 .av-skin__bar {
@@ -714,9 +686,175 @@
   font-variant-numeric: tabular-nums;
 }
 
+.av-skin__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+.av-skin__facemap-stage {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto 12px;
+  overflow: hidden;
+  border-radius: var(--av-radius);
+  background: #000;
+}
+
+.av-skin__facemap-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.av-skin__zones {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+
+.av-skin__zone {
+  stroke: rgb(255 255 255 / 0.9);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.av-skin__zone--t {
+  stroke-dasharray: 6 5;
+}
+
+.av-skin__marker {
+  --marker: #ff9a1f;
+
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--marker) 0 38%, transparent 70%);
+  opacity: 0;
+  animation: av-skin-marker 0.5s ease-out forwards, av-skin-pulse 2s ease-in-out 0.6s infinite;
+}
+
+.av-skin__marker--oiliness,
+.av-skin__swatch--oiliness {
+  --marker: #ff9a1f;
+}
+
+.av-skin__marker--redness,
+.av-skin__swatch--redness {
+  --marker: #ff3b30;
+}
+
+.av-skin__marker--dryness,
+.av-skin__swatch--dryness {
+  --marker: #8a5a3c;
+}
+
+.av-skin__marker--acne,
+.av-skin__swatch--acne {
+  --marker: #d6246e;
+}
+
+.av-skin__marker--dark_spots,
+.av-skin__swatch--dark_spots {
+  --marker: #5b3a29;
+}
+
+@keyframes av-skin-marker {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@keyframes av-skin-pulse {
+  50% {
+    opacity: 0.6;
+    transform: scale(1.25);
+  }
+}
+
+.av-skin__facemap-type {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: calc(var(--av-radius) / 2);
+  background: rgb(255 255 255 / 0.92);
+  color: #1b1b1b;
+  font-weight: 700;
+}
+
+.av-skin__facemap-type span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.av-skin__legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.av-skin__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.av-skin__swatch {
+  --marker: #ff9a1f;
+
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--marker);
+}
+
+.av-skin__swatch--tzone,
+.av-skin__swatch--uzone {
+  background: none;
+  border: 2px solid currentcolor;
+  border-radius: 4px;
+}
+
+.av-skin__swatch--tzone {
+  border-style: dashed;
+}
+
+.av-skin__brand {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .av-skin__video-wrap--scanning .av-skin__scanline {
+  .av-skin__marker {
     animation: none;
-    top: 50%;
+    opacity: 0.9;
   }
 }
