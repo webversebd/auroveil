@@ -2170,14 +2170,5 @@
         "info": "Leave empty to keep the progress color."
       }
     ]
-  },
-  {
-    "name": "AV skin analysis",
-    "settings": [
-      { "type": "header", "content": "Floating button" },
-      { "type": "checkbox", "id": "av_skin_fab_enabled", "label": "Show the floating skin analysis button", "default": true },
-      { "type": "page", "id": "av_skin_page", "label": "Skin analysis page", "info": "Create a page with the skin-analysis template and select it here. If empty, /pages/skin-analysis is used." },
-      { "type": "text", "id": "av_skin_fab_label", "label": "Button label", "default": "Skin analysis" }
-    ]
   }
 ]

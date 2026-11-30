@@ -145,9 +145,5 @@
     {% if settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add-modal' %}
     {% endif %}
-
-    {% if settings.av_skin_fab_enabled and template.suffix != 'skin-analysis' %}
-      {% render 'av-skin-fab' %}
-    {% endif %}
   </body>
 </html>
