@@ -1,5 +1,3 @@
-import { buildQueries, formatMoney, labelTokens, parseQuery, rankByLabel, rankWithReasons } from './av-smart-search-core.js';
-
 const MAX_IMAGE_SIDE = 1200;
 const MAX_RESULTS = 8;
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
@@ -30,6 +28,8 @@ class AvSmartSearch extends HTMLElement {
   #run = 0;
   #objectUrl = null;
   #armed = false;
+  #core = null;
+  #ready = null;
 
   connectedCallback() {
     this.#form = this.closest('form');
@@ -37,6 +37,10 @@ class AvSmartSearch extends HTMLElement {
     this.#panel = this.#form?.querySelector('[data-av-smart-panel]');
     if (!this.#input || !this.#panel) return;
     this.#labels = JSON.parse(this.dataset.labels || '{}');
+    this.#ready = import(this.dataset.coreSrc).then((module) => {
+      this.#core = module;
+    });
+    this.#ready.catch(() => {});
 
     this.querySelector('[data-av-smart-ask]')?.addEventListener('click', () => this.#askText());
     this.querySelector('[data-av-smart-photo]')?.addEventListener('click', () => this.querySelector('input[type="file"]').click());
@@ -107,13 +111,14 @@ class AvSmartSearch extends HTMLElement {
       return;
     }
     const run = ++this.#run;
-    const intent = parseQuery(text);
     this.#open(this.#status(this.#labels.thinking, { busy: true }));
 
     try {
-      const products = await this.#fetchProducts(buildQueries(intent));
+      await this.#ready;
+      const intent = this.#core.parseQuery(text);
+      const products = await this.#fetchProducts(this.#core.buildQueries(intent));
       if (run !== this.#run) return;
-      const ranked = rankWithReasons(products, intent).slice(0, MAX_RESULTS);
+      const ranked = this.#core.rankWithReasons(products, intent).slice(0, MAX_RESULTS);
       this.#open(this.#understood(intent), this.#results(ranked.map((item) => item.product), text, ranked[0]?.reasons));
     } catch {
       if (run === this.#run) this.#open(this.#status(this.#labels.error));
@@ -125,7 +130,7 @@ class AvSmartSearch extends HTMLElement {
       ...intent.typeTerms,
       ...intent.skinTerms.map((term) => `${term} ${this.#labels.skin}`),
       ...intent.concernTerms,
-      intent.maxPrice !== null ? `${this.#labels.under} ${formatMoney(intent.maxPrice, this.dataset.moneyFormat)}` : null,
+      intent.maxPrice !== null ? `${this.#labels.under} ${this.#core.formatMoney(intent.maxPrice, this.dataset.moneyFormat)}` : null,
     ].filter(Boolean);
     if (chips.length === 0) return null;
     return h(
@@ -152,9 +157,10 @@ class AvSmartSearch extends HTMLElement {
     this.#open(this.#status(this.#labels.reading, { busy: true, extra: preview }));
 
     try {
+      await this.#ready;
       const text = await this.#recognize(file);
       if (run !== this.#run) return;
-      const tokens = labelTokens(text);
+      const tokens = this.#core.labelTokens(text);
       if (tokens.words.length === 0) {
         this.#open(this.#status(this.#labels.no_text, { extra: preview }));
         return;
@@ -162,7 +168,7 @@ class AvSmartSearch extends HTMLElement {
       const queries = [...tokens.phrases.slice(0, 2), ...tokens.words.slice(0, 3)];
       const products = await this.#fetchProducts(queries);
       if (run !== this.#run) return;
-      const matches = rankByLabel(products, tokens).slice(0, 3);
+      const matches = this.#core.rankByLabel(products, tokens).slice(0, 3);
       const similar = matches[0]?.type ? await this.#similarProducts(matches[0]) : [];
       if (run !== this.#run) return;
       this.#open(
@@ -245,7 +251,7 @@ class AvSmartSearch extends HTMLElement {
     }
     const cards = products.map((product, index) => {
       const image = product.image;
-      const compare = Number(product.compare_at_price) > Number(product.price) ? formatMoney(product.compare_at_price, this.dataset.moneyFormat) : null;
+      const compare = Number(product.compare_at_price) > Number(product.price) ? this.#core.formatMoney(product.compare_at_price, this.dataset.moneyFormat) : null;
       return h(
         'li',
         { class: `av-smart__item${index === 0 && reasons.length ? ' av-smart__item--best' : ''}` },
@@ -261,7 +267,7 @@ class AvSmartSearch extends HTMLElement {
             { class: 'av-smart__info' },
             product.vendor ? h('span', { class: 'av-smart__vendor' }, product.vendor) : null,
             h('span', { class: 'av-smart__title' }, product.title),
-            h('span', { class: 'av-smart__price' }, formatMoney(product.price, this.dataset.moneyFormat), compare ? h('s', {}, compare) : null)
+            h('span', { class: 'av-smart__price' }, this.#core.formatMoney(product.price, this.dataset.moneyFormat), compare ? h('s', {}, compare) : null)
           )
         )
       );
