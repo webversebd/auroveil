@@ -1,4 +1,4 @@
-import { buildQueries, formatMoney, labelTokens, parseQuery, rankByLabel, rankProducts } from './av-smart-search-core.js';
+import { buildQueries, formatMoney, labelTokens, parseQuery, rankByLabel, rankWithReasons } from './av-smart-search-core.js';
 
 const MAX_IMAGE_SIDE = 1200;
 const MAX_RESULTS = 8;
@@ -113,8 +113,8 @@ class AvSmartSearch extends HTMLElement {
     try {
       const products = await this.#fetchProducts(buildQueries(intent));
       if (run !== this.#run) return;
-      const ranked = rankProducts(products, intent).slice(0, MAX_RESULTS);
-      this.#open(this.#understood(intent), this.#results(ranked, text));
+      const ranked = rankWithReasons(products, intent).slice(0, MAX_RESULTS);
+      this.#open(this.#understood(intent), this.#results(ranked.map((item) => item.product), text, ranked[0]?.reasons));
     } catch {
       if (run === this.#run) this.#open(this.#status(this.#labels.error));
     }
@@ -162,13 +162,25 @@ class AvSmartSearch extends HTMLElement {
       const queries = [...tokens.phrases.slice(0, 2), ...tokens.words.slice(0, 3)];
       const products = await this.#fetchProducts(queries);
       if (run !== this.#run) return;
-      const ranked = rankByLabel(products, tokens).slice(0, MAX_RESULTS);
+      const matches = rankByLabel(products, tokens).slice(0, 3);
+      const similar = matches[0]?.type ? await this.#similarProducts(matches[0]) : [];
+      if (run !== this.#run) return;
       this.#open(
         h('div', { class: 'av-smart__understood' }, preview, h('p', {}, this.#labels.read_words), h('ul', { class: 'av-smart__chips' }, tokens.words.slice(0, 5).map((word) => h('li', {}, word)))),
-        this.#results(ranked, tokens.words.slice(0, 3).join(' '))
+        this.#results(matches, tokens.words.slice(0, 3).join(' '), [this.#labels.best_match]),
+        similar.length ? h('div', { class: 'av-smart__more' }, h('p', {}, this.#labels.similar), this.#results(similar, matches[0].type)) : null
       );
     } catch {
       if (run === this.#run) this.#open(this.#status(this.#labels.error, { extra: preview }));
+    }
+  }
+
+  async #similarProducts(match) {
+    try {
+      const products = await this.#fetchProducts([match.type]);
+      return products.filter((product) => product.id !== match.id && product.type === match.type).slice(0, 4);
+    } catch {
+      return [];
     }
   }
 
@@ -200,7 +212,9 @@ class AvSmartSearch extends HTMLElement {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext('2d');
+    context.filter = 'grayscale(1) contrast(1.4)';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close?.();
     return canvas;
   }
@@ -208,32 +222,36 @@ class AvSmartSearch extends HTMLElement {
   async #fetchProducts(queries) {
     const batches = await Promise.all(
       queries.map(async (query) => {
-        const url = new URL(this.dataset.suggestUrl, window.location.origin);
+        const url = new URL(this.dataset.searchUrl, window.location.origin);
+        url.searchParams.set('view', 'av-json');
+        url.searchParams.set('type', 'product');
         url.searchParams.set('q', query);
-        url.searchParams.set('resources[type]', 'product');
-        url.searchParams.set('resources[limit]', '10');
-        url.searchParams.set('resources[options][unavailable_products]', 'hide');
-        url.searchParams.set('resources[options][fields]', 'title,product_type,vendor,tag');
+        url.searchParams.set('options[prefix]', 'last');
+        url.searchParams.set('options[unavailable_products]', 'hide');
         const response = await fetch(url);
         if (!response.ok) throw new Error('search failed');
         const data = await response.json();
-        return data.resources?.results?.products || [];
+        return data.products || [];
       })
     );
     return batches.flat();
   }
 
-  #results(products, query) {
+  #results(products, query, reasons = []) {
     if (products.length === 0) {
       return this.#status(this.#labels.none, {
         extra: h('a', { class: 'av-smart__link', href: this.#searchUrl(query) }, this.#labels.view_all),
       });
     }
-    const cards = products.map((product) => {
-      const image = product.featured_image?.url || product.image;
+    const cards = products.map((product, index) => {
+      const image = product.image;
+      const compare = Number(product.compare_at_price) > Number(product.price) ? formatMoney(product.compare_at_price, this.dataset.moneyFormat) : null;
       return h(
         'li',
-        { class: 'av-smart__item' },
+        { class: `av-smart__item${index === 0 && reasons.length ? ' av-smart__item--best' : ''}` },
+        index === 0 && reasons.length
+          ? h('span', { class: 'av-smart__badge' }, this.#labels.best_match, reasons.filter((reason) => reason !== this.#labels.best_match).length ? ` · ${reasons.filter((reason) => reason !== this.#labels.best_match).join(', ')}` : '')
+          : null,
         h(
           'a',
           { class: 'av-smart__card', href: product.url },
@@ -243,7 +261,7 @@ class AvSmartSearch extends HTMLElement {
             { class: 'av-smart__info' },
             product.vendor ? h('span', { class: 'av-smart__vendor' }, product.vendor) : null,
             h('span', { class: 'av-smart__title' }, product.title),
-            h('span', { class: 'av-smart__price' }, formatMoney(product.price, this.dataset.moneyFormat))
+            h('span', { class: 'av-smart__price' }, formatMoney(product.price, this.dataset.moneyFormat), compare ? h('s', {}, compare) : null)
           )
         )
       );

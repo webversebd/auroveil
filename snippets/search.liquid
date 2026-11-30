@@ -10,36 +10,49 @@
 {%- enddoc -%}
 
 {% unless style == 'none' %}
+  {%- assign show_bar = settings.av_header_searchbar -%}
   <search-button
-    class="search-action{% if display_style == 'text' %} search-action--text{% endif %}{% if class != blank %} {{ class | strip }}{% endif %}"
+    class="search-action{% if display_style == 'text' %} search-action--text{% endif %}{% if show_bar %} search-action--bar{% endif %}{% if class != blank %} {{ class | strip }}{% endif %}"
   >
-    {%- if settings.av_photo_search_enabled -%}
-      <button
-        type="button"
-        class="button-unstyled header-actions__action av-search-tool"
-        data-av-smart-open="photo"
-        aria-label="{{ 'av_smart_search.photo_label' | t }}"
-      >
-        <span class="svg-wrapper">
-          {% render 'icon-av-photo' %}
-        </span>
-      </button>
-    {%- endif -%}
-    {%- if settings.av_smart_search_enabled -%}
-      <button
-        type="button"
-        class="button-unstyled header-actions__action av-search-tool"
-        data-av-smart-open="ask"
-        aria-label="{{ 'av_smart_search.ask_label' | t }}"
-      >
-        <span class="svg-wrapper">
-          {% render 'icon-av-ai' %}
-        </span>
-      </button>
+    {%- if show_bar -%}
+      <div class="av-search-bar">
+        <button
+          type="button"
+          on:click="#search-modal/showDialog"
+          class="button-unstyled av-search-bar__field"
+          aria-label="{{ 'content.search_input_label' | t }}"
+          aria-haspopup="dialog"
+        >
+          <span class="svg-wrapper av-search-bar__icon">
+            {{ 'icon-search.svg' | inline_asset_content }}
+          </span>
+          <span class="av-search-bar__placeholder">{{ 'content.search_input_placeholder' | t }}</span>
+        </button>
+        {%- if settings.av_photo_search_enabled -%}
+          <button
+            type="button"
+            class="button-unstyled av-search-bar__tool"
+            data-av-smart-open="photo"
+            aria-label="{{ 'av_smart_search.photo_label' | t }}"
+          >
+            {% render 'icon-av-photo' %}
+          </button>
+        {%- endif -%}
+        {%- if settings.av_smart_search_enabled -%}
+          <button
+            type="button"
+            class="button-unstyled av-search-bar__tool"
+            data-av-smart-open="ask"
+            aria-label="{{ 'av_smart_search.ask_label' | t }}"
+          >
+            {% render 'icon-av-ai' %}
+          </button>
+        {%- endif -%}
+      </div>
     {%- endif -%}
     <button
       on:click="#search-modal/showDialog"
-      class="button-unstyled header-actions__action{% if display_style == 'text' %} header-actions__text-style{% endif %}"
+      class="button-unstyled header-actions__action{% if show_bar %} av-search-bar-fallback{% endif %}{% if display_style == 'text' %} header-actions__text-style{% endif %}"
       aria-label="{{ 'content.search_input_label' | t }}"
       aria-haspopup="dialog"
     >
@@ -55,6 +68,70 @@
 {% endunless %}
 
 {% stylesheet %}
+  .av-search-bar {
+    display: none;
+  }
+
+  @media screen and (min-width: 750px) {
+    .search-action--bar .av-search-bar {
+      display: flex;
+      align-items: center;
+      gap: var(--gap-2xs);
+      width: clamp(260px, 30vw, 440px);
+      padding-inline: var(--padding-md) var(--padding-xs);
+      border: var(--style-border-width-inputs) solid var(--color-input-border, var(--color-border));
+      border-radius: var(--style-border-radius-inputs);
+      background: var(--color-input-background, transparent);
+      color: var(--color-foreground);
+    }
+
+    .search-action--bar .av-search-bar-fallback {
+      display: none;
+    }
+
+    .header__column--right .search-action.search-action--bar,
+    [data-menu-style='menu'] .header__column--left .search-action.search-action--bar {
+      margin-inline: 0;
+    }
+  }
+
+  .av-search-bar__field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--gap-xs);
+    min-width: 0;
+    padding-block: var(--padding-sm);
+    color: inherit;
+    text-align: start;
+  }
+
+  .av-search-bar__icon {
+    flex-shrink: 0;
+  }
+
+  .av-search-bar__placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(var(--color-foreground-rgb) / 0.6);
+  }
+
+  .av-search-bar__tool {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    padding: var(--padding-xs);
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .av-search-bar__tool:hover {
+    background: rgb(var(--color-foreground-rgb) / 0.08);
+  }
+
   .search-action {
     --search-border-radius: var(--style-border-radius-inputs);
     --search-border-width: var(--style-border-width-inputs);

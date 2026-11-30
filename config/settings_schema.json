@@ -2176,6 +2176,13 @@
     "settings": [
       {
         "type": "checkbox",
+        "id": "av_header_searchbar",
+        "label": "Long search bar in the header",
+        "info": "Replaces the header search icon with a search bar that holds the photo and smart search icons. Shown on screens wider than 749px.",
+        "default": true
+      },
+      {
+        "type": "checkbox",
         "id": "av_smart_search_enabled",
         "label": "Smart text search",
         "info": "Adds a button that understands requests like \"sunscreen for oily skin under 1000\".",

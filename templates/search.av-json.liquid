@@ -1,0 +1,27 @@
+{%- layout none -%}
+{%- paginate search.results by 24 -%}
+  {
+    "products": [
+      {%- for item in search.results -%}
+        {%- if item.object_type == 'product' -%}
+          {%- liquid
+            assign image = item.featured_image | image_url: width: 200
+          -%}
+          {
+            "id": {{ item.id | json }},
+            "title": {{ item.title | json }},
+            "url": {{ item.url | json }},
+            "vendor": {{ item.vendor | json }},
+            "type": {{ item.type | json }},
+            "tags": {{ item.tags | json }},
+            "price": {{ item.price | divided_by: 100.0 | json }},
+            "compare_at_price": {{ item.compare_at_price | default: 0 | divided_by: 100.0 | json }},
+            "available": {{ item.available | json }},
+            "image": {{ image | json }},
+            "description": {{ item.description | strip_html | strip_newlines | truncate: 400 | json }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endif -%}
+      {%- endfor -%}
+    ]
+  }
+{%- endpaginate -%}

@@ -120,34 +120,92 @@ export function buildQueries(intent) {
   return queries.slice(0, 5);
 }
 
-function haystack(product) {
+function productText(product) {
   const tags = Array.isArray(product.tags) ? product.tags.join(' ') : String(product.tags || '');
-  return normalizeText(`${product.title} ${product.type || product.product_type || ''} ${product.vendor || ''} ${tags}`);
+  return {
+    head: normalizeText(`${product.title} ${product.type || product.product_type || ''} ${product.vendor || ''} ${tags}`),
+    body: normalizeText(product.description || ''),
+  };
 }
 
-/** Ranks and filters catalogue products against a parsed request. */
-export function rankProducts(products, intent) {
-  const unique = new Map();
-  products.forEach((product) => unique.set(product.id ?? product.handle, product));
+function withinOneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (a.length < b.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
 
-  const scoreTerms = (text, groups, keys, weight) =>
-    keys.reduce((sum, key) => sum + (groups[key].some((word) => text.includes(word)) ? weight : 0), 0);
+/** True when the word is in the text, allowing one typo in longer words. */
+export function looseIncludes(text, word) {
+  if (text.includes(word)) return true;
+  if (word.length < 5) return false;
+  return text.split(/[^\p{L}\p{N}]+/u).some((candidate) => candidate.length >= 4 && withinOneEdit(candidate, word));
+}
+
+const REASON_LABELS = {
+  skins: (key) => `${key} skin`,
+  types: (key) => key.replace('_', ' '),
+  concerns: (key) => key.replace('_', ' '),
+};
+
+/**
+ * Ranks and filters catalogue products against a parsed request and says
+ * which parts of the request each product matched.
+ */
+export function rankWithReasons(products, intent) {
+  const unique = new Map();
+  products.forEach((product) => unique.set(product.id ?? product.handle ?? product.url, product));
+
+  const groups = { types: PRODUCT_TYPES, skins: SKIN_TYPES, concerns: CONCERNS };
+  const weights = { types: 5, skins: 3, concerns: 2 };
 
   return [...unique.values()]
     .filter((product) => product.available !== false)
     .filter((product) => intent.maxPrice === null || Number(product.price) <= intent.maxPrice)
     .map((product) => {
-      const text = haystack(product);
-      const score =
-        scoreTerms(text, PRODUCT_TYPES, intent.types, 5) +
-        scoreTerms(text, SKIN_TYPES, intent.skins, 3) +
-        scoreTerms(text, CONCERNS, intent.concerns, 2) +
-        intent.keywords.filter((word) => text.includes(word)).length * 2;
-      return { product, score };
+      const { head, body } = productText(product);
+      let score = 0;
+      const reasons = [];
+      Object.keys(groups).forEach((kind) => {
+        intent[kind].forEach((key) => {
+          const words = groups[kind][key];
+          if (words.some((word) => head.includes(word))) {
+            score += weights[kind];
+            reasons.push(REASON_LABELS[kind](key));
+          } else if (words.some((word) => body.includes(word))) {
+            score += weights[kind] / 2;
+            reasons.push(REASON_LABELS[kind](key));
+          }
+        });
+      });
+      intent.keywords.forEach((word) => {
+        if (looseIncludes(head, word)) score += 2;
+        else if (body.includes(word)) score += 0.5;
+      });
+      return { product, score, reasons };
     })
     .filter((item) => item.score > 0 || !intent.understood)
-    .sort((a, b) => b.score - a.score || Number(a.product.price) - Number(b.product.price))
-    .map((item) => item.product);
+    .sort((a, b) => b.score - a.score || Number(a.product.price) - Number(b.product.price));
+}
+
+export function rankProducts(products, intent) {
+  return rankWithReasons(products, intent).map((item) => item.product);
 }
 
 /** Pulls likely brand and product words out of text read from a label photo. */
@@ -176,11 +234,11 @@ export function labelTokens(text) {
 /** Ranks products by how many label words appear in their name or brand. */
 export function rankByLabel(products, tokens) {
   const unique = new Map();
-  products.forEach((product) => unique.set(product.id ?? product.handle, product));
+  products.forEach((product) => unique.set(product.id ?? product.handle ?? product.url, product));
   return [...unique.values()]
     .map((product) => {
       const text = normalizeText(`${product.title} ${product.vendor || ''}`);
-      const hits = tokens.words.filter((word) => text.includes(word)).length;
+      const hits = tokens.words.filter((word) => looseIncludes(text, word)).length;
       const phraseHit = tokens.phrases.some((phrase) => text.includes(phrase)) ? 3 : 0;
       return { product, score: hits + phraseHit };
     })

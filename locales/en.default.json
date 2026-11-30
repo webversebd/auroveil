@@ -387,6 +387,8 @@
     "bad_photo": "Please choose an image smaller than 12 MB.",
     "none": "No matching products yet. Try different words.",
     "error": "Something went wrong. Please try again.",
+    "best_match": "Best match",
+    "similar": "You may also like",
     "view_all": "See all results"
   }
 }
