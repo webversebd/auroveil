@@ -234,6 +234,30 @@
           {%- if stacked and zone == 'center' and s.show_search -%}
             <div class="av-nav__pill" data-pill>
               <span class="av-nav__pill-text">{{ s.search_placeholder | escape }}</span>
+              {%- if settings.av_photo_search_enabled or settings.av_smart_search_enabled -%}
+                <span class="av-nav__pill-tools">
+                  {%- if settings.av_photo_search_enabled -%}
+                    <button
+                      type="button"
+                      class="av-nav__pill-tool"
+                      data-av-smart-open="photo"
+                      aria-label="{{ 'av_smart_search.photo_label' | t }}"
+                    >
+                      {% render 'icon-av-photo' %}
+                    </button>
+                  {%- endif -%}
+                  {%- if settings.av_smart_search_enabled -%}
+                    <button
+                      type="button"
+                      class="av-nav__pill-tool"
+                      data-av-smart-open="ask"
+                      aria-label="{{ 'av_smart_search.ask_label' | t }}"
+                    >
+                      {% render 'icon-av-ai' %}
+                    </button>
+                  {%- endif -%}
+                </span>
+              {%- endif -%}
               <span class="av-nav__pill-btn av-nav__search">
                 {%- render 'search', display_style: 'icon' -%}
               </span>
@@ -1250,6 +1274,34 @@
       flex: none;
     }
 
+    .av-nav__pill-tools {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .av-nav__pill-tool {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: color-mix(in srgb, var(--av-fg) 72%, transparent);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .av-nav__pill-tool:hover,
+    .av-nav__pill-tool:focus-visible {
+      background: color-mix(in srgb, var(--av-accent) 14%, transparent);
+      color: var(--av-accent);
+    }
+
     .av-nav .av-nav__pill-btn .header-actions__action {
       width: 40px;
       height: 40px;
@@ -1784,7 +1836,7 @@
           this.pill?.addEventListener(
             'click',
             (event) => {
-              if (!event.target.closest('button')) this.pill.querySelector('button')?.click();
+              if (!event.target.closest('button')) this.pill.querySelector('.av-nav__pill-btn button')?.click();
             },
             { signal }
           );
