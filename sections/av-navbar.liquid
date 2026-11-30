@@ -233,7 +233,7 @@
           {%- endif -%}
           {%- if stacked and zone == 'center' and s.show_search -%}
             <div class="av-nav__pill" data-pill>
-              <span class="av-nav__pill-text">{{ s.search_placeholder | escape }}</span>
+              <span class="av-nav__pill-text" data-pill-text{% if s.search_hints != blank %} data-hints="{{ s.search_hints | newline_to_br | strip_newlines | split: '<br />' | join: '|' | escape }}"{% endif %}>{{ s.search_placeholder | escape }}</span>
               {%- if settings.av_photo_search_enabled or settings.av_smart_search_enabled -%}
                 <span class="av-nav__pill-tools">
                   {%- if settings.av_photo_search_enabled -%}
@@ -1279,6 +1279,33 @@
       flex: none;
       align-items: center;
       gap: 2px;
+      padding-inline-end: 6px;
+      margin-inline-end: 2px;
+      border-inline-end: 1px solid color-mix(in srgb, var(--av-fg) 12%, transparent);
+    }
+
+    .av-nav__pill-text.is-swapping {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .av-nav__pill-text {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .av-nav--stacked .av-nav__inner {
+      transition: min-height 0.3s ease;
+    }
+
+    .av-nav--stacked.is-scrolled .av-nav__inner {
+      min-height: calc(var(--av-h) - 16px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .av-nav__pill-text,
+      .av-nav--stacked .av-nav__inner {
+        transition: none;
+      }
     }
 
     .av-nav__pill-tool {
@@ -1833,6 +1860,7 @@
           this.rail = this.querySelector('[data-rail]');
           this.scroller = this.querySelector('[data-scroller]');
           this.pill = this.querySelector('[data-pill]');
+          this.rotateHints(signal);
           this.pill?.addEventListener(
             'click',
             (event) => {
@@ -1910,6 +1938,23 @@
           const left = Math.min(Math.max(itemRect.left - barRect.left, 8), barRect.width - width - 8);
           panel.style.insetInlineStart = `${left}px`;
           this.flipFlyouts(item);
+        }
+
+        rotateHints(signal) {
+          const text = this.querySelector('[data-pill-text]');
+          const hints = (text?.dataset.hints || '').split('|').map((hint) => hint.trim()).filter(Boolean);
+          if (!text || hints.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          let index = -1;
+          const timer = window.setInterval(() => {
+            if (this.pill.matches(':hover, :focus-within') || document.hidden) return;
+            text.classList.add('is-swapping');
+            window.setTimeout(() => {
+              index = (index + 1) % hints.length;
+              text.textContent = hints[index];
+              text.classList.remove('is-swapping');
+            }, 300);
+          }, 3500);
+          signal.addEventListener('abort', () => window.clearInterval(timer));
         }
 
         onScroll() {
@@ -2014,6 +2059,7 @@
       "default": "stacked"
     },
     { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "default": "Search" },
+    { "type": "textarea", "id": "search_hints", "label": "Rotating search hints", "info": "One hint per line. They replace the placeholder in turn on desktop. Leave empty to keep a fixed placeholder.", "default": "Search sunscreen for oily skin\nSearch moisturizer for dry skin\nSearch baby care essentials" },
     { "type": "color", "id": "search_button_color", "label": "Search button", "default": "#d99a38" },
     { "type": "checkbox", "id": "show_chips", "label": "Show quick chips", "default": true },
     { "type": "text", "id": "offers_label", "label": "Offer chip label", "default": "Offer" },
