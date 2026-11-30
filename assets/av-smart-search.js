@@ -7,6 +7,7 @@ function h(tag, props = {}, ...children) {
   Object.entries(props).forEach(([key, value]) => {
     if (value === null || value === undefined || value === false) return;
     if (key === 'class') element.className = value;
+    else if (key === 'onclick') element.addEventListener('click', value);
     else element.setAttribute(key, value === true ? '' : value);
   });
   children.flat().forEach((child) => {
@@ -70,8 +71,36 @@ class AvSmartSearch extends HTMLElement {
       return;
     }
     this.#armed = true;
-    this.#open(this.#status(this.#labels.ask_hint));
+    this.#showSuggestions();
     window.setTimeout(() => this.#input.focus(), 50);
+  }
+
+  async #showSuggestions() {
+    const run = ++this.#run;
+    const chips = (this.#labels.suggestions || []).map((text) =>
+      h('li', {}, h('button', { type: 'button', class: 'av-smart__chip', onclick: () => this.#askSuggestion(text) }, text))
+    );
+    const intro = h('div', { class: 'av-smart__understood' }, h('p', {}, this.#labels.ask_hint), h('p', {}, this.#labels.try_asking), h('ul', { class: 'av-smart__chips' }, chips));
+    this.#open(intro);
+
+    try {
+      await this.#ready;
+      const url = new URL('/collections/all', window.location.origin);
+      url.searchParams.set('view', 'av-json');
+      url.searchParams.set('sort_by', 'best-selling');
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const { products = [] } = await response.json();
+      if (run !== this.#run || products.length === 0) return;
+      this.#open(intro, h('p', { class: 'av-smart__popular' }, this.#labels.popular), this.#results(products.filter((product) => product.available).slice(0, 4), ''));
+    } catch {
+      // The suggestion chips above stay visible when the feed is unavailable.
+    }
+  }
+
+  #askSuggestion(text) {
+    this.#input.value = text;
+    this.#askText();
   }
 
   #disarm() {
@@ -275,7 +304,7 @@ class AvSmartSearch extends HTMLElement {
       'div',
       { class: 'av-smart__results' },
       h('ul', { class: 'av-smart__list' }, cards),
-      h('a', { class: 'av-smart__link', href: this.#searchUrl(query) }, this.#labels.view_all)
+      query ? h('a', { class: 'av-smart__link', href: this.#searchUrl(query) }, this.#labels.view_all) : null
     );
   }
 

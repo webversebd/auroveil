@@ -389,6 +389,12 @@
     "error": "Something went wrong. Please try again.",
     "best_match": "Best match",
     "similar": "You may also like",
+    "try_asking": "Try asking",
+    "popular": "Popular right now",
+    "suggestion_1": "Sunscreen for oily skin under 2000",
+    "suggestion_2": "Moisturizer for dry skin",
+    "suggestion_3": "Acne and dark spot serum",
+    "suggestion_4": "Baby lotion for sensitive skin",
     "view_all": "See all results"
   }
 }
