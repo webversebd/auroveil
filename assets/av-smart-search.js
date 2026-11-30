@@ -46,22 +46,21 @@ class AvSmartSearch extends HTMLElement {
     this.querySelector('[data-av-smart-photo]')?.addEventListener('click', () => this.querySelector('input[type="file"]').click());
     this.querySelector('input[type="file"]')?.addEventListener('change', (event) => this.#readPhoto(event.target));
     this.#input.addEventListener('input', () => this.#close());
-    this.#input.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Enter' || !this.#armed) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.#askText();
-      },
-      true
-    );
     this.closest('dialog-component')?.addEventListener('close', () => this.#disarm(), true);
     this.#form.addEventListener('av-smart:close', () => this.#close());
   }
 
   disconnectedCallback() {
     this.#revokePhoto();
+  }
+
+  /** Runs smart search on Enter once the header AI icon has armed it. Returns true when handled. */
+  handleEnter(event) {
+    if (!this.#armed || event.target !== this.#input) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.#askText();
+    return true;
   }
 
   /** Opens the search modal from the header icons. */
@@ -295,5 +294,13 @@ document.addEventListener('click', (event) => {
   modal.showDialog?.();
   smart.activate(trigger.dataset.avSmartOpen);
 });
+
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key === 'Enter') document.querySelector('av-smart-search')?.handleEnter?.(event);
+  },
+  true
+);
 
 if (!customElements.get('av-smart-search')) customElements.define('av-smart-search', AvSmartSearch);
