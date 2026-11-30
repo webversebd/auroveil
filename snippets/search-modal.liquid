@@ -98,6 +98,9 @@
               {{ 'actions.clear' | t }}
             </button>
           </div>
+          {%- if settings.av_smart_search_enabled or settings.av_photo_search_enabled -%}
+            {% render 'av-smart-search' %}
+          {%- endif -%}
           <button
             type="button"
             class="button predictive-search__close-modal-button"
@@ -112,6 +115,10 @@
         </div>
 
         <div class="predictive-search-form__content-wrapper">
+          <div
+            data-av-smart-panel
+            hidden
+          ></div>
           <div
             class="predictive-search-form__content"
             ref="predictiveSearchResults"

@@ -2170,5 +2170,24 @@
         "info": "Leave empty to keep the progress color."
       }
     ]
+  },
+  {
+    "name": "AV smart search",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "av_smart_search_enabled",
+        "label": "Smart text search",
+        "info": "Adds a button that understands requests like \"sunscreen for oily skin under 1000\".",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "av_photo_search_enabled",
+        "label": "Photo search",
+        "info": "Lets customers photograph a product label. The photo is read in the browser and is not uploaded.",
+        "default": true
+      }
+    ]
   }
 ]

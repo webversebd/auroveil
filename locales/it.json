@@ -358,4 +358,22 @@
       "sticky_add_to_cart": "Barra per l'aggiunta rapida al carrello"
     }
   }
+  ,"av_smart_search": {
+    "ask": "Smart search",
+    "ask_label": "Search by describing what you need",
+    "photo": "Photo",
+    "photo_label": "Search with a photo of a product label",
+    "empty": "Type what you need first, for example sunscreen for oily skin under 1000.",
+    "thinking": "Finding products for you…",
+    "understood": "We looked for:",
+    "skin": "skin",
+    "under": "under",
+    "reading": "Reading your photo…",
+    "read_words": "We read these words on your photo:",
+    "no_text": "We could not read a name on this photo. Try a clear, well lit photo of the front label.",
+    "bad_photo": "Please choose an image smaller than 12 MB.",
+    "none": "No matching products yet. Try different words.",
+    "error": "Something went wrong. Please try again.",
+    "view_all": "See all results"
+  }
 }

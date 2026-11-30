@@ -1,0 +1,225 @@
+{% doc %}
+  Renders the smart search and photo search buttons inside the search modal form.
+  Pair it with a [data-av-smart-panel] container in the same form.
+{% enddoc %}
+
+{%- liquid
+  assign ocr_src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js'
+  assign suggest_url = routes.predictive_search_url | append: '.json'
+-%}
+
+{%- capture labels -%}
+  {
+    "empty": {{ 'av_smart_search.empty' | t | json }},
+    "thinking": {{ 'av_smart_search.thinking' | t | json }},
+    "understood": {{ 'av_smart_search.understood' | t | json }},
+    "skin": {{ 'av_smart_search.skin' | t | json }},
+    "under": {{ 'av_smart_search.under' | t | json }},
+    "reading": {{ 'av_smart_search.reading' | t | json }},
+    "read_words": {{ 'av_smart_search.read_words' | t | json }},
+    "no_text": {{ 'av_smart_search.no_text' | t | json }},
+    "bad_photo": {{ 'av_smart_search.bad_photo' | t | json }},
+    "none": {{ 'av_smart_search.none' | t | json }},
+    "error": {{ 'av_smart_search.error' | t | json }},
+    "view_all": {{ 'av_smart_search.view_all' | t | json }}
+  }
+{%- endcapture -%}
+
+<script
+  src="{{ 'av-smart-search.js' | asset_url }}"
+  type="module"
+  fetchpriority="low"
+></script>
+
+<av-smart-search
+  class="av-smart"
+  data-suggest-url="{{ suggest_url }}"
+  data-search-url="{{ routes.search_url }}"
+  data-money-format="{{ shop.money_format | strip_html | escape }}"
+  data-ocr-src="{{ ocr_src }}"
+  data-labels="{{ labels | strip | escape }}"
+>
+  {%- if settings.av_smart_search_enabled -%}
+    <button
+      type="button"
+      class="av-smart__button"
+      data-av-smart-ask
+      aria-label="{{ 'av_smart_search.ask_label' | t }}"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path>
+        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"></path>
+      </svg>
+      <span class="av-smart__button-text">{{ 'av_smart_search.ask' | t }}</span>
+    </button>
+  {%- endif -%}
+  {%- if settings.av_photo_search_enabled -%}
+    <button
+      type="button"
+      class="av-smart__button"
+      data-av-smart-photo
+      aria-label="{{ 'av_smart_search.photo_label' | t }}"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"></path>
+        <circle cx="12" cy="13" r="3.5"></circle>
+      </svg>
+      <span class="av-smart__button-text">{{ 'av_smart_search.photo' | t }}</span>
+    </button>
+    <input
+      type="file"
+      accept="image/*"
+      class="visually-hidden"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+  {%- endif -%}
+</av-smart-search>
+
+{% stylesheet %}
+  .av-smart {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-2xs);
+    flex-shrink: 0;
+  }
+
+  .av-smart__button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--gap-2xs);
+    padding: var(--padding-xs) var(--padding-sm);
+    border: var(--style-border-width) solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-foreground);
+    font-size: var(--font-size--xs);
+    cursor: pointer;
+  }
+
+  .av-smart__button:hover {
+    background: rgb(var(--color-foreground-rgb) / 0.06);
+  }
+
+  @media screen and (max-width: 749px) {
+    .av-smart__button-text {
+      display: none;
+    }
+
+    .av-smart__button {
+      padding: var(--padding-xs);
+    }
+  }
+
+  .predictive-search-form [data-av-smart-panel] {
+    padding: var(--padding-lg);
+    overflow-y: auto;
+  }
+
+  .predictive-search-form [data-av-smart-panel][hidden] {
+    display: none;
+  }
+
+  .av-smart--on .predictive-search-form__content,
+  .av-smart--on .predictive-search-form__footer {
+    display: none;
+  }
+
+  .av-smart__status p,
+  .av-smart__understood p {
+    margin: 0 0 var(--margin-xs);
+    color: rgb(var(--color-foreground-rgb) / 0.75);
+  }
+
+  .av-smart__photo {
+    float: inline-end;
+    width: 72px;
+    height: 72px;
+    margin-inline-start: var(--margin-sm);
+    object-fit: cover;
+    border-radius: var(--card-corner-radius, 8px);
+  }
+
+  .av-smart__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-2xs);
+    margin: 0 0 var(--margin-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-smart__chips li {
+    padding: var(--padding-3xs) var(--padding-sm);
+    border-radius: 999px;
+    background: rgb(var(--color-foreground-rgb) / 0.08);
+    font-size: var(--font-size--xs);
+    text-transform: capitalize;
+  }
+
+  .av-smart__list {
+    display: grid;
+    gap: var(--gap-sm);
+    margin: 0 0 var(--margin-md);
+    padding: 0;
+    list-style: none;
+  }
+
+  .av-smart__card {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-md);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .av-smart__card img,
+  .av-smart__noimg {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: var(--card-corner-radius, 8px);
+    background: rgb(var(--color-foreground-rgb) / 0.06);
+  }
+
+  .av-smart__info {
+    display: grid;
+    gap: 2px;
+  }
+
+  .av-smart__vendor {
+    font-size: var(--font-size--xs);
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .av-smart__title {
+    font-weight: 500;
+  }
+
+  .av-smart__link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+{% endstylesheet %}

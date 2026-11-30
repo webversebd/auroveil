@@ -1,0 +1,238 @@
+import { buildQueries, formatMoney, labelTokens, parseQuery, rankByLabel, rankProducts } from './av-smart-search-core.js';
+
+const MAX_IMAGE_SIDE = 1200;
+const MAX_RESULTS = 8;
+const MAX_FILE_BYTES = 12 * 1024 * 1024;
+
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  Object.entries(props).forEach(([key, value]) => {
+    if (value === null || value === undefined || value === false) return;
+    if (key === 'class') element.className = value;
+    else element.setAttribute(key, value === true ? '' : value);
+  });
+  children.flat().forEach((child) => {
+    if (child === null || child === undefined || child === false) return;
+    element.append(child.nodeType ? child : document.createTextNode(child));
+  });
+  return element;
+}
+
+/**
+ * Adds smart text search and label photo search to the header search modal.
+ * Photos are read in the browser and are never uploaded.
+ */
+class AvSmartSearch extends HTMLElement {
+  #form = null;
+  #input = null;
+  #panel = null;
+  #labels = {};
+  #run = 0;
+  #objectUrl = null;
+
+  connectedCallback() {
+    this.#form = this.closest('form');
+    this.#input = this.#form?.querySelector('.search-input');
+    this.#panel = this.#form?.querySelector('[data-av-smart-panel]');
+    if (!this.#input || !this.#panel) return;
+    this.#labels = JSON.parse(this.dataset.labels || '{}');
+
+    this.querySelector('[data-av-smart-ask]')?.addEventListener('click', () => this.#askText());
+    this.querySelector('[data-av-smart-photo]')?.addEventListener('click', () => this.querySelector('input[type="file"]').click());
+    this.querySelector('input[type="file"]')?.addEventListener('change', (event) => this.#readPhoto(event.target));
+    this.#input.addEventListener('input', () => this.#close());
+    this.#form.addEventListener('av-smart:close', () => this.#close());
+  }
+
+  disconnectedCallback() {
+    this.#revokePhoto();
+  }
+
+  #close() {
+    this.#run += 1;
+    this.#revokePhoto();
+    this.#panel.replaceChildren();
+    this.#panel.hidden = true;
+    this.#form.classList.remove('av-smart--on');
+  }
+
+  #revokePhoto() {
+    if (this.#objectUrl) URL.revokeObjectURL(this.#objectUrl);
+    this.#objectUrl = null;
+  }
+
+  #open(...content) {
+    this.#panel.replaceChildren(...content.flat().filter(Boolean));
+    this.#panel.hidden = false;
+    this.#form.classList.add('av-smart--on');
+  }
+
+  #status(message, { busy = false, extra = [] } = {}) {
+    return h('div', { class: 'av-smart__status', role: 'status', 'aria-busy': String(busy) }, h('p', {}, message), extra);
+  }
+
+  async #askText() {
+    const text = this.#input.value.trim();
+    if (!text) {
+      this.#open(this.#status(this.#labels.empty));
+      this.#input.focus();
+      return;
+    }
+    const run = ++this.#run;
+    const intent = parseQuery(text);
+    this.#open(this.#status(this.#labels.thinking, { busy: true }));
+
+    try {
+      const products = await this.#fetchProducts(buildQueries(intent));
+      if (run !== this.#run) return;
+      const ranked = rankProducts(products, intent).slice(0, MAX_RESULTS);
+      this.#open(this.#understood(intent), this.#results(ranked, text));
+    } catch {
+      if (run === this.#run) this.#open(this.#status(this.#labels.error));
+    }
+  }
+
+  #understood(intent) {
+    const chips = [
+      ...intent.typeTerms,
+      ...intent.skinTerms.map((term) => `${term} ${this.#labels.skin}`),
+      ...intent.concernTerms,
+      intent.maxPrice !== null ? `${this.#labels.under} ${formatMoney(intent.maxPrice, this.dataset.moneyFormat)}` : null,
+    ].filter(Boolean);
+    if (chips.length === 0) return null;
+    return h(
+      'div',
+      { class: 'av-smart__understood' },
+      h('p', {}, this.#labels.understood),
+      h('ul', { class: 'av-smart__chips' }, chips.map((chip) => h('li', {}, chip)))
+    );
+  }
+
+  async #readPhoto(fileInput) {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > MAX_FILE_BYTES) {
+      this.#open(this.#status(this.#labels.bad_photo));
+      return;
+    }
+
+    const run = ++this.#run;
+    this.#revokePhoto();
+    this.#objectUrl = URL.createObjectURL(file);
+    const preview = h('img', { class: 'av-smart__photo', src: this.#objectUrl, alt: '' });
+    this.#open(this.#status(this.#labels.reading, { busy: true, extra: preview }));
+
+    try {
+      const text = await this.#recognize(file);
+      if (run !== this.#run) return;
+      const tokens = labelTokens(text);
+      if (tokens.words.length === 0) {
+        this.#open(this.#status(this.#labels.no_text, { extra: preview }));
+        return;
+      }
+      const queries = [...tokens.phrases.slice(0, 2), ...tokens.words.slice(0, 3)];
+      const products = await this.#fetchProducts(queries);
+      if (run !== this.#run) return;
+      const ranked = rankByLabel(products, tokens).slice(0, MAX_RESULTS);
+      this.#open(
+        h('div', { class: 'av-smart__understood' }, preview, h('p', {}, this.#labels.read_words), h('ul', { class: 'av-smart__chips' }, tokens.words.slice(0, 5).map((word) => h('li', {}, word)))),
+        this.#results(ranked, tokens.words.slice(0, 3).join(' '))
+      );
+    } catch {
+      if (run === this.#run) this.#open(this.#status(this.#labels.error, { extra: preview }));
+    }
+  }
+
+  async #recognize(file) {
+    const canvas = await this.#toCanvas(file);
+    if ('TextDetector' in window) {
+      try {
+        const blocks = await new window.TextDetector().detect(canvas);
+        const text = blocks.map((block) => block.rawValue).join('\n');
+        if (text.trim()) return text;
+      } catch {
+        // Fall through to the OCR library below.
+      }
+    }
+    const module = await import(/* @vite-ignore */ this.dataset.ocrSrc);
+    const createWorker = module.createWorker || module.default?.createWorker;
+    const worker = await createWorker('eng');
+    try {
+      const { data } = await worker.recognize(canvas);
+      return data.text;
+    } finally {
+      await worker.terminate();
+    }
+  }
+
+  async #toCanvas(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return canvas;
+  }
+
+  async #fetchProducts(queries) {
+    const batches = await Promise.all(
+      queries.map(async (query) => {
+        const url = new URL(this.dataset.suggestUrl, window.location.origin);
+        url.searchParams.set('q', query);
+        url.searchParams.set('resources[type]', 'product');
+        url.searchParams.set('resources[limit]', '10');
+        url.searchParams.set('resources[options][unavailable_products]', 'hide');
+        url.searchParams.set('resources[options][fields]', 'title,product_type,vendor,tag');
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('search failed');
+        const data = await response.json();
+        return data.resources?.results?.products || [];
+      })
+    );
+    return batches.flat();
+  }
+
+  #results(products, query) {
+    if (products.length === 0) {
+      return this.#status(this.#labels.none, {
+        extra: h('a', { class: 'av-smart__link', href: this.#searchUrl(query) }, this.#labels.view_all),
+      });
+    }
+    const cards = products.map((product) => {
+      const image = product.featured_image?.url || product.image;
+      return h(
+        'li',
+        { class: 'av-smart__item' },
+        h(
+          'a',
+          { class: 'av-smart__card', href: product.url },
+          image ? h('img', { src: image, alt: '', loading: 'lazy', width: '96', height: '96' }) : h('span', { class: 'av-smart__noimg' }),
+          h(
+            'span',
+            { class: 'av-smart__info' },
+            product.vendor ? h('span', { class: 'av-smart__vendor' }, product.vendor) : null,
+            h('span', { class: 'av-smart__title' }, product.title),
+            h('span', { class: 'av-smart__price' }, formatMoney(product.price, this.dataset.moneyFormat))
+          )
+        )
+      );
+    });
+    return h(
+      'div',
+      { class: 'av-smart__results' },
+      h('ul', { class: 'av-smart__list' }, cards),
+      h('a', { class: 'av-smart__link', href: this.#searchUrl(query) }, this.#labels.view_all)
+    );
+  }
+
+  #searchUrl(query) {
+    const url = new URL(this.dataset.searchUrl, window.location.origin);
+    url.searchParams.set('q', query);
+    return url.pathname + url.search;
+  }
+}
+
+if (!customElements.get('av-smart-search')) customElements.define('av-smart-search', AvSmartSearch);
