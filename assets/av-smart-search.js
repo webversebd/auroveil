@@ -71,7 +71,7 @@ class AvSmartSearch extends HTMLElement {
     }
     this.#armed = true;
     this.#open(this.#status(this.#labels.ask_hint));
-    window.setTimeout(() => this.#input.focus(), 120);
+    window.setTimeout(() => this.#input.focus(), 50);
   }
 
   #disarm() {
