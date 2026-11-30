@@ -29,6 +29,7 @@ class AvSmartSearch extends HTMLElement {
   #labels = {};
   #run = 0;
   #objectUrl = null;
+  #armed = false;
 
   connectedCallback() {
     this.#form = this.closest('form');
@@ -41,11 +42,38 @@ class AvSmartSearch extends HTMLElement {
     this.querySelector('[data-av-smart-photo]')?.addEventListener('click', () => this.querySelector('input[type="file"]').click());
     this.querySelector('input[type="file"]')?.addEventListener('change', (event) => this.#readPhoto(event.target));
     this.#input.addEventListener('input', () => this.#close());
+    this.#input.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Enter' || !this.#armed) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.#askText();
+      },
+      true
+    );
+    this.closest('dialog-component')?.addEventListener('close', () => this.#disarm(), true);
     this.#form.addEventListener('av-smart:close', () => this.#close());
   }
 
   disconnectedCallback() {
     this.#revokePhoto();
+  }
+
+  /** Opens the search modal from the header icons. */
+  activate(mode) {
+    if (mode === 'photo') {
+      this.querySelector('input[type="file"]')?.click();
+      return;
+    }
+    this.#armed = true;
+    this.#open(this.#status(this.#labels.ask_hint));
+    window.setTimeout(() => this.#input.focus(), 120);
+  }
+
+  #disarm() {
+    this.#armed = false;
+    this.#close();
   }
 
   #close() {
@@ -234,5 +262,14 @@ class AvSmartSearch extends HTMLElement {
     return url.pathname + url.search;
   }
 }
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-av-smart-open]');
+  const smart = document.querySelector('av-smart-search');
+  const modal = document.querySelector('#search-modal');
+  if (!trigger || !smart || !modal) return;
+  modal.showDialog?.();
+  smart.activate(trigger.dataset.avSmartOpen);
+});
 
 if (!customElements.get('av-smart-search')) customElements.define('av-smart-search', AvSmartSearch);

@@ -13,6 +13,30 @@
   <search-button
     class="search-action{% if display_style == 'text' %} search-action--text{% endif %}{% if class != blank %} {{ class | strip }}{% endif %}"
   >
+    {%- if settings.av_photo_search_enabled -%}
+      <button
+        type="button"
+        class="button-unstyled header-actions__action av-search-tool"
+        data-av-smart-open="photo"
+        aria-label="{{ 'av_smart_search.photo_label' | t }}"
+      >
+        <span class="svg-wrapper">
+          {% render 'icon-av-photo' %}
+        </span>
+      </button>
+    {%- endif -%}
+    {%- if settings.av_smart_search_enabled -%}
+      <button
+        type="button"
+        class="button-unstyled header-actions__action av-search-tool"
+        data-av-smart-open="ask"
+        aria-label="{{ 'av_smart_search.ask_label' | t }}"
+      >
+        <span class="svg-wrapper">
+          {% render 'icon-av-ai' %}
+        </span>
+      </button>
+    {%- endif -%}
     <button
       on:click="#search-modal/showDialog"
       class="button-unstyled header-actions__action{% if display_style == 'text' %} header-actions__text-style{% endif %}"

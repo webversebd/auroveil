@@ -353,6 +353,7 @@
   }
   ,"av_smart_search": {
     "ask": "Smart search",
+    "ask_hint": "Describe what you need, then press Enter.",
     "ask_label": "Search by describing what you need",
     "photo": "Photo",
     "photo_label": "Search with a photo of a product label",

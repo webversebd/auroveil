@@ -56,6 +56,9 @@
         <div
           class="predictive-search-form__header"
         >
+          {%- if settings.av_smart_search_enabled or settings.av_photo_search_enabled -%}
+            {% render 'av-smart-search' %}
+          {%- endif -%}
           <div class="predictive-search-form__header-inner">
             <label
               for="{{ 'cmdk-input' | default: 'Search' }}"
@@ -98,9 +101,6 @@
               {{ 'actions.clear' | t }}
             </button>
           </div>
-          {%- if settings.av_smart_search_enabled or settings.av_photo_search_enabled -%}
-            {% render 'av-smart-search' %}
-          {%- endif -%}
           <button
             type="button"
             class="button predictive-search__close-modal-button"

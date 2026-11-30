@@ -10,6 +10,7 @@
 
 {%- capture labels -%}
   {
+    "ask_hint": {{ 'av_smart_search.ask_hint' | t | json }},
     "empty": {{ 'av_smart_search.empty' | t | json }},
     "thinking": {{ 'av_smart_search.thinking' | t | json }},
     "understood": {{ 'av_smart_search.understood' | t | json }},
@@ -46,21 +47,7 @@
       data-av-smart-ask
       aria-label="{{ 'av_smart_search.ask_label' | t }}"
     >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"></path>
-        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"></path>
-      </svg>
-      <span class="av-smart__button-text">{{ 'av_smart_search.ask' | t }}</span>
+      {% render 'icon-av-ai' %}
     </button>
   {%- endif -%}
   {%- if settings.av_photo_search_enabled -%}
@@ -70,21 +57,7 @@
       data-av-smart-photo
       aria-label="{{ 'av_smart_search.photo_label' | t }}"
     >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M4 8h3l1.5-2h7L17 8h3v11H4V8z"></path>
-        <circle cx="12" cy="13" r="3.5"></circle>
-      </svg>
-      <span class="av-smart__button-text">{{ 'av_smart_search.photo' | t }}</span>
+      {% render 'icon-av-photo' %}
     </button>
     <input
       type="file"
@@ -121,14 +94,18 @@
     background: rgb(var(--color-foreground-rgb) / 0.06);
   }
 
-  @media screen and (max-width: 749px) {
-    .av-smart__button-text {
-      display: none;
-    }
+  .av-smart__button {
+    padding: var(--padding-xs);
+  }
 
-    .av-smart__button {
-      padding: var(--padding-xs);
-    }
+  .predictive-search-form__header:has(> .av-smart) {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+  }
+
+  .predictive-search-form__header:has(> .av-smart) .predictive-search-form__header-inner {
+    flex: 1;
   }
 
   .predictive-search-form [data-av-smart-panel] {
