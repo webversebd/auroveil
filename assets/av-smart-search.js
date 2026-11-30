@@ -51,7 +51,7 @@ class AvSmartSearch extends HTMLElement {
       (event) => {
         if (event.key !== 'Enter' || !this.#armed) return;
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
         this.#askText();
       },
       true
